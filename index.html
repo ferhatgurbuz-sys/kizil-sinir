@@ -2810,6 +2810,8 @@ function showSplash(done) {
     if (!started) {
       const w0 = W, h0 = H, tt = performance.now() / 1000; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalAlpha = 1; g.fillStyle = "#0a0503"; g.fillRect(0, 0, w0, h0);
       const gl0 = g.createRadialGradient(w0 / 2, h0 / 2, 0, w0 / 2, h0 / 2, Math.max(w0, h0) * 0.5); gl0.addColorStop(0, "rgba(120,24,12,.22)"); gl0.addColorStop(1, "rgba(10,5,3,0)"); g.fillStyle = gl0; g.fillRect(0, 0, w0, h0);
+      { const mx0 = (w0 - maps.mw) / 2, my0 = (h0 - maps.mh) / 2 - h0 * 0.03; g.globalAlpha = 0.58 + 0.1 * Math.sin(tt * 1.3); g.drawImage(maps.dim, mx0, my0, maps.mw, maps.mh); g.globalAlpha = 1;
+        const vg0 = g.createRadialGradient(w0 / 2, h0 / 2, Math.min(w0, h0) * 0.3, w0 / 2, h0 / 2, Math.max(w0, h0) * 0.75); vg0.addColorStop(0, "rgba(0,0,0,0)"); vg0.addColorStop(1, "rgba(0,0,0,.6)"); g.fillStyle = vg0; g.fillRect(0, 0, w0, h0); }
       g.fillStyle = "#ff7a40"; for (const e of em) { const y = ((e.y - tt * 0.03 * e.s) % 1 + 1) % 1; g.globalAlpha = 0.15 + 0.3 * Math.abs(Math.sin(tt * e.s + e.ph)); g.beginPath(); g.arc(e.x * w0, y * h0, e.r, 0, 7); g.fill(); }
       g.globalAlpha = 0.45 + 0.4 * Math.sin(tt * 2.2); g.fillStyle = "#c9694f"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = `700 ${Math.max(15, Math.min(w0 * 0.022, 24))}px "Archivo","Segoe UI",sans-serif`; g.letterSpacing = "0.35em";
       g.fillText("BAŞLAMAK İÇİN TIKLA", w0 / 2, h0 / 2); g.globalAlpha = 1;
@@ -2827,6 +2829,7 @@ function showSplash(done) {
     gl.addColorStop(0, `rgba(160,30,15,${gi})`); gl.addColorStop(1, "rgba(10,5,3,0)"); g.fillStyle = gl; g.fillRect(0, 0, w, h);
     /* harita: soldan sağa kızıl sınır taraması */
     const mx = (w - maps.mw) / 2, my = (h - maps.mh) / 2 - h * 0.03, front = cl((T - 1.2) / 4.4), fx = maps.mw * ease(front);
+    g.save(); g.globalAlpha = 0.58; g.drawImage(maps.dim, mx, my, maps.mw, maps.mh); g.restore();
     g.save(); g.beginPath(); g.rect(mx, my, fx, maps.mh); g.clip(); g.globalAlpha = (hit > 0 ? 0.5 + 0.2 * Math.sin(T * 3) : 0.85); g.drawImage(maps.dim, mx, my, maps.mw, maps.mh); g.restore();
     if (front > 0 && front < 1) {
       g.save(); g.beginPath(); g.rect(mx + Math.max(0, fx - maps.mw * 0.07), my, Math.min(fx, maps.mw * 0.07), maps.mh); g.clip(); g.drawImage(maps.hot, mx, my, maps.mw, maps.mh); g.restore();
@@ -2859,7 +2862,7 @@ function showSplash(done) {
     /* patlama anı */
     if (hit > 0 && hit < 0.9) { g.save(); g.globalAlpha = 0.9 * Math.pow(1 - hit / 0.9, 2); g.fillStyle = "#ffe3d2"; g.fillRect(0, 0, w, h); g.restore(); const r = hit * Math.max(w, h) * 0.9; g.save(); g.globalAlpha = Math.max(0, 1 - hit / 0.9); g.strokeStyle = "#ff6a3c"; g.lineWidth = 6; g.beginPath(); g.arc(w / 2, h * 0.46, r, 0, 7); g.stroke(); g.restore(); }
     /* kararma */
-    const fo = cl((T - (DUR - 0.9)) / 0.9), fi = 1 - cl(T / 0.6); if (fo > 0 || fi > 0) { g.fillStyle = `rgba(10,5,3,${Math.max(fo, fi)})`; g.fillRect(0, 0, w, h); }
+    const fo = cl((T - (DUR - 0.9)) / 0.9), fi = 0; if (fo > 0 || fi > 0) { g.fillStyle = `rgba(10,5,3,${Math.max(fo, fi)})`; g.fillRect(0, 0, w, h); }
     /* film greni ve vinyet */
     const vg = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.max(w, h) * 0.75); vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,.65)"); g.fillStyle = vg; g.fillRect(0, 0, w, h);
     raf = requestAnimationFrame(frame);

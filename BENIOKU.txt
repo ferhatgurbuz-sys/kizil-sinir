@@ -47,7 +47,7 @@ Hesap:
   içi odada oyunculara da görünür.
 
 Açılış ve çıkış:
-  Oyun açılınca önce "Başlamak için tıkla" yazan karanlık bir ekran gelir. Tıklayınca (ya da bir tuşa
+  Oyun açılınca önce "Başlamak için tıkla" yazan karanlık, arkasında soluk dünya haritası olan bir ekran gelir. Tıklayınca (ya da bir tuşa
   basınca) HGA YAPIMCILIK animasyonu müzikle başlar; ikinci tıklama ya da Geç tuşu/Esc atlar.
   Ses ayarını Ayarlar'dan kapatırsan müzik çalmaz.
   Oyun içinde Menü -> "Kaydetmeden çık": o oturumdaki ilerleme atılır, oyunu açtığındaki kayıt kalır.
