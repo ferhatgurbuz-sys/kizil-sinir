@@ -1598,11 +1598,12 @@ function paintMap(g, ws, vis, vb) {
   for (let i = 0; i < N; i++) {
     if (vis && !vis(i)) continue;
     list.push(i);
-    g.fillStyle = col(OWN0[i]); g.fill(PATH[i], "evenodd");
+    /* ülkenin hiç eyaleti kalmadıysa (tamamen fethedildi) eyaletler fetheden ülkenin düz rengine boyanır */
+    g.fillStyle = col(S.cnt[OWN0[i]] === 0 ? S.owner[i] : OWN0[i]); g.fill(PATH[i], "evenodd");
   }
   /* işgal: asıl ülkenin renginin üzerine fetheden ülkenin renginde çizgiler */
   for (const i of list) {
-    const o = S.owner[i]; if (o === OWN0[i]) continue;
+    const o = S.owner[i]; if (o === OWN0[i] || S.cnt[OWN0[i]] === 0) continue;
     g.fillStyle = hatch(g, col(o), ws); g.fill(PATH[i], "evenodd");
   }
   if (S.fog) { g.globalAlpha = 0.5; g.fillStyle = "#150c05"; for (const i of list) if (!seen(i)) g.fill(PATH[i], "evenodd"); g.globalAlpha = 1; }
