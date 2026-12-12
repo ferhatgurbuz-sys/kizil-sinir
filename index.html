@@ -160,6 +160,7 @@ button.on{background:var(--ink);color:#2a1c13;border-color:var(--ink)}
     <div id="topbtn">
       <button id="btnNews" type="button">Gazete<kbd>G</kbd></button>
       <button id="btnDip" type="button">Diplomasi<kbd>D</kbd></button>
+      <button id="btnFs" type="button" title="Tam ekran (F)">Tam ekran<kbd>F</kbd></button>
       <button id="btnMenu" type="button">Menü</button>
     </div>
   </header>
@@ -918,6 +919,19 @@ $("btnEnd").onclick = endTurnCmd;
 $("btnDip").onclick = () => openDip();
 $("btnNews").onclick = () => openPaper(false);
 $("btnMenu").onclick = () => showIntro("settings");
+function toggleFs() {
+  const d = document, el = d.documentElement;
+  try {
+    if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+    else (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
+  } catch (e) { /* desteklenmiyor */ }
+}
+function syncFs() { const on = !!(document.fullscreenElement || document.webkitFullscreenElement); const b = $("btnFs"); if (b) { b.firstChild.nodeValue = on ? "Küçült" : "Tam ekran"; b.classList.toggle("on", on); } setTimeout(() => { if (S) { resize(); draw(); } }, 150); }
+$("btnFs").onclick = toggleFs;
+document.addEventListener("fullscreenchange", syncFs); document.addEventListener("webkitfullscreenchange", syncFs);
+document.addEventListener("keydown", (e) => {
+  if ((e.key === "f" || e.key === "F") && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) { e.preventDefault(); toggleFs(); }
+});
 $("chip").onclick = () => { if (S) openDev(); };
 $("tDev").onclick = () => { if (S) openDev(); };
 $("tHome").onclick = () => { if (S) goHome(); };
@@ -1564,10 +1578,12 @@ function showIntro(page) {
         <button id="mStart" class="pri" type="button" style="min-height:60px">Başla</button>
         <button id="mAcc" type="button">${ACC ? `<i class="dot" style="background:${ACC.color};margin-right:6px"></i>${esc(ACC.name)}<small>hesabım</small>` : "Hesap aç"}</button>
         <button id="mSet" type="button">Ayarlar</button>
+        <button id="mFs" type="button">Tam ekran<kbd>F</kbd></button>
       </div>`;
     $("mStart").onclick = () => showIntro("mode");
     $("mAcc").onclick = () => showIntro("account");
     $("mSet").onclick = () => showIntro("settings");
+    $("mFs").onclick = () => toggleFs();
     if ($("contBtn")) $("contBtn").onclick = () => {
       S = sv.S; ME = sv.ME; sel = -1; peek = -1; NET.role = "solo"; newsSeen = S.news.length; LOG = "Kayıtlı oyun yüklendi."; bordDirty = true; TOT = null;
       $("overlay").hidden = true; resize(); goHome(); render();
