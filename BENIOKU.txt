@@ -56,3 +56,9 @@ Müzik:
   Menülerde her zaman ilk şarkı "Marş" çalar; oyun başlayınca seçtiğin tarz çalar. Üç tarz var (Ayarlar -> Oyun içi müzik tarzı): "Gergin" (varsayılan; alçak dron, kalp atışı, yumuşak müzik kutusu,
   hafif fısıltı), "Gerilim" (bozuk bas, ağır davul) ve "Marş" (sakin minör marş). Kodla üretilir. Savaştayken davul, trampet ve pirinç eklenir;
   barışta daha sakin çalar. M tuşu ya da Ayarlar -> Müzik ile açılıp kapanır. Tarayıcı ilk tıklamaya kadar sesi engelleyebilir.
+
+Başla ekranı: menülerin arkasında dünya haritası görünür (bir kez çizilir, yavaşça kayar).
+
+Performans: oyun yavaş bir bilgisayarda kaydırma/yakınlaştırma sırasında karelerin uzadığını fark ederse
+çizim çözünürlüğünü kendiliğinden kademeli düşürür (2 -> 1,5 -> 1,25 -> 1) ve bunu tarayıcıda hatırlar.
+Kaydırırken yavaşsa harita yazıları geçici olarak gizlenir, durunca geri gelir.
