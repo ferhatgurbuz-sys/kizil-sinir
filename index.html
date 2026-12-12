@@ -107,8 +107,6 @@ button.good:hover:not(:disabled){background:#3c5e32!important}
 #splHint{position:absolute;left:0;right:0;bottom:18px;text-align:center;color:#8f6a5a;font:500 13px var(--body);letter-spacing:.1em;z-index:2;animation:splb 1.4s ease-in-out infinite}
 @keyframes splb{50%{opacity:.35}}
 .card{width:100%;max-width:760px;display:grid;gap:14px;margin:auto}
-#bgMap{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;cursor:default}
-#overlay>#card{position:relative;z-index:1;background:rgba(14,8,4,.62);border:1px solid rgba(255,225,180,.08);border-radius:16px;padding:26px 30px;backdrop-filter:blur(3px);box-shadow:0 10px 50px rgba(0,0,0,.55)}
 .card h2{font-family:var(--display);font-weight:900;font-size:76px;line-height:.92;letter-spacing:.03em;text-transform:uppercase;margin:0;color:var(--accent)}
 .card h3{font-family:var(--display);font-weight:800;font-size:32px;letter-spacing:.04em;text-transform:uppercase;margin:0;color:var(--gold)}
 .card p{margin:0;line-height:1.5}
@@ -205,7 +203,7 @@ button.on{background:var(--ink);color:#2a1c13;border-color:var(--ink)}
 </div>
 
 <div id="splash" hidden><canvas id="splCv"></canvas><div id="splHint" hidden>Sesi açmak için bir yere tıkla</div><button id="splSkip" type="button">Geç ›</button></div>
-<div class="ov" id="overlay"><canvas id="bgMap"></canvas><div class="card" id="card"></div></div>
+<div class="ov" id="overlay"><div class="card" id="card"></div></div>
 <div class="ov dim" id="dip" hidden><div class="card" id="dipCard" style="max-width:980px"></div></div>
 <div class="ov dim" id="newsOv" hidden><div class="card" id="newsCard" style="max-width:900px"></div></div>
 <div class="ov dim" id="statOv" hidden><div class="card" id="statCard" style="max-width:980px;width:min(980px,96vw);max-height:92vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px"></div></div>
@@ -2115,7 +2113,6 @@ function showIntro(page) {
   const inGame = page === "settings" && !!S;
   if (!inGame) { closeNet(true); S = null; NET.role = "solo"; NET.started = false; $("dip").hidden = true; $("newsOv").hidden = true; $("devOv").hidden = true; }
   $("overlay").hidden = false;
-  if (!inGame) menuBg();
   const sv = loadSave();
   const head = `<div class="cap">Sıra tabanlı dünya savaşı</div><h2>Kızıl<br>Sınır</h2>`;
   const back = (to, label) => `<button id="backBtn" type="button" data-to="${to}">${label || "Geri"}</button>`;
@@ -2735,36 +2732,6 @@ function musicStop() {
   clearInterval(MUS.iv); MUS.iv = 0;
 }
 ["pointerdown", "keydown"].forEach((ev) => addEventListener(ev, () => { if (ST.music && AC && AC.state === "suspended") AC.resume().catch(() => {}); if (ST.music && !MUS.iv) musicStart(); }, true));
-/* ---------- Menü arka planı: dünya haritası ---------- */
-let BGM = null, bgRaf = 0;
-function menuBgBuild() {
-  const sc = Math.min(2600 / WW, 2.2), c = document.createElement("canvas"); c.width = Math.round(WW * sc); c.height = Math.round(WH * sc);
-  const g = c.getContext("2d"); g.scale(sc, sc); g.fillStyle = "#1a100a"; g.fillRect(0, 0, WW, WH);
-  g.lineWidth = 1 / sc; g.strokeStyle = "rgba(255,225,180,.05)";
-  for (let lon = -150; lon <= 180; lon += 30) { const x = (lon + 180) * K; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, WH); g.stroke(); }
-  for (let lat = 60; lat >= -60; lat -= 30) { const y = (84 - lat) * K; g.beginPath(); g.moveTo(0, y); g.lineTo(WW, y); g.stroke(); }
-  for (let i = 0; i < N; i++) { g.fillStyle = col(OWN0[i]); g.fill(PATH[i], "evenodd"); }
-  g.lineJoin = "round"; g.strokeStyle = "rgba(20,10,4,.55)"; g.lineWidth = 0.8 / sc * 1.2; for (const pth of ARCP) g.stroke(pth);
-  return { c, sc };
-}
-function menuBg() {
-  if (bgRaf) return;
-  const cv2 = $("bgMap"), g = cv2.getContext("2d"); if (!BGM) BGM = menuBgBuild();
-  const t0 = performance.now();
-  const frame = () => {
-    if ($("overlay").hidden || S) { bgRaf = 0; return; }
-    const dpr = Math.min(1.5, window.devicePixelRatio || 1), w = innerWidth, h = innerHeight;
-    if (cv2.width !== Math.round(w * dpr) || cv2.height !== Math.round(h * dpr)) { cv2.width = Math.round(w * dpr); cv2.height = Math.round(h * dpr); }
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const T = (performance.now() - t0) / 1000, ar = BGM.c.width / BGM.c.height;
-    let dw = Math.max(w * 1.25, h * 1.25 * ar), dh = dw / ar;
-    const px = (w - dw) / 2 + Math.sin(T * 0.045) * (dw - w) * 0.45, py = (h - dh) / 2 + Math.cos(T * 0.037) * Math.max(0, dh - h) * 0.4;
-    g.fillStyle = "#1a100a"; g.fillRect(0, 0, w, h); g.imageSmoothingQuality = "high"; g.drawImage(BGM.c, px, py, dw, dh);
-    const vg = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.2, w / 2, h / 2, Math.max(w, h) * 0.75); vg.addColorStop(0, "rgba(16,9,5,.5)"); vg.addColorStop(1, "rgba(16,9,5,.84)"); g.fillStyle = vg; g.fillRect(0, 0, w, h);
-    bgRaf = requestAnimationFrame(frame);
-  };
-  bgRaf = requestAnimationFrame(frame);
-}
 /* ---------- Açılış: HGA YAPIMCILIK ---------- */
 let splMusic = null;
 function splashMusic() {
