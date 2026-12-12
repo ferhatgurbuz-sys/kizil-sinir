@@ -1257,17 +1257,17 @@ function clampView() {
   if (mh <= ch - TOPI) V.oy = TOPI + (ch - TOPI - mh) / 2; else V.oy = Math.min(TOPI + pad, Math.max(ch - mh - pad, V.oy));
 }
 function zoomAt(px, py, k) {
-  const s2 = Math.max(minScale(), Math.min(18, V.s * k));
+  const s2 = Math.max(minScale(), Math.min(MAXZ, V.s * k));
   V.ox = px - (px - V.ox) * (s2 / V.s); V.oy = py - (py - V.oy) * (s2 / V.s); V.s = s2;
   clampView(); draw();
 }
 function centerOn(i, s) {
-  if (s) V.s = Math.max(minScale(), Math.min(18, s));
+  if (s) V.s = Math.max(minScale(), Math.min(MAXZ, s));
   V.ox = cw * 0.45 - CX[i] * V.s; V.oy = (ch + TOPI) / 2 - CY[i] * V.s; clampView();
 }
 function goHome() {
   const c = alive(ME) ? ME : S.humans[0], b = CBOX[c], w = Math.max(b[2] - b[0], 10), h = Math.max(b[3] - b[1], 10);
-  V.s = Math.max(minScale(), Math.min(14, Math.min(cw * 0.55 / w, (ch - TOPI) * 0.6 / h)));
+  V.s = Math.max(minScale(), Math.min(28, Math.min(cw * 0.55 / w, (ch - TOPI) * 0.6 / h)));
   V.ox = cw * 0.45 - (b[0] + b[2]) / 2 * V.s; V.oy = (ch + TOPI) / 2 - (b[1] + b[3]) / 2 * V.s; clampView(); draw();
 }
 function resize() {
@@ -1420,7 +1420,7 @@ function arcPaths(vb) {
 function halo(t, x, y) { ctx.lineWidth = 3; ctx.strokeStyle = "rgba(24,13,6,.8)"; ctx.strokeText(t, x, y); ctx.fillText(t, x, y); }
 
 let BASEC = null, baseDirty = true, baseDpr = 0;
-const BASE_PX = 4, BASE_WS = 2.4;
+const BASE_PX = 4, BASE_WS = 2.4, MAXZ = 60;
 const HAT = new Map();
 function hatch(g, color, ws) {
   let e = HAT.get(color);
