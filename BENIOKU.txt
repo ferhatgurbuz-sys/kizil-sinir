@@ -1,0 +1,28 @@
+KIZIL SINIR - tarayıcıda oynama
+
+1) Tek başına oynamak (kurulum yok):
+   index.html dosyasına çift tıkla. Chrome, Edge, Firefox, Safari olur. İnternet gerekmez
+   (yazı tipleri yoksa sistem yazı tipi kullanılır). Oyun tarayıcıda otomatik kaydedilir.
+
+2) Aynı bilgisayarda iki sekmeyle oda denemek:
+   index.html'i iki sekmede aç. Birinde Oda kur, ötekinde kodu girip Odaya katıl de.
+
+3) Uzaktaki arkadaşla, internet üzerinden (sunucu ve kurulum yok):
+   Başla -> Çevrim içi -> "Davetli oda kur". Odada "+ Davet kodu üret" de, çıkan kodu
+   arkadaşına WhatsApp'tan gönder. Arkadaşın kendi bilgisayarında index.html'i açıp
+   Çevrim içi -> "Davet koduyla katıl" der, kodu yapıştırır, "Cevap kodu üret" der ve çıkan
+   cevap kodunu sana geri yollar. Sen cevabı yapıştırıp "Bağlan" dersin. Bağlanınca arkadaşın
+   odada görünür. Her arkadaş için ayrı kod üret (en fazla 6 oyuncu). Oda sahibinin sayfası
+   açık kalmalı. Bağlantı doğrudan iki bilgisayar arasında kurulur; çok sıkı güvenlik duvarlı
+   ya da bazı mobil ağlarda kurulamayabilir, o zaman 4. yöntemi dene.
+
+4) Aynı Wi-Fi'daki arkadaşlar ya da port açabiliyorsan internet:
+   Node.js kurulu olmalı (https://nodejs.org). Bu klasörde terminal aç:
+       node sunucu.js
+   Yazan "Aynı ağdakiler" adresini tarayıcıda aç; arkadaşların aynı adresi açar.
+   Başla -> Çevrim içi -> Oda kur / Odaya katıl (4 harfli kod).
+   İnternetten oynamak için bu bilgisayarın 8080 portunu dışarı açman gerekir
+   (örneğin cloudflared ya da ngrok ile).
+
+Kısayollar: Boşluk turu bitirir, D diplomasi, G gazete, E gelişim, B asker al,
+O ordu gönder, Esc seçimi bırakır.
