@@ -45,3 +45,9 @@ Hesap:
   tarayıcıda saklanır (şifre özet olarak). Sunucu hesabı değildir: tarayıcı verisini silersen ya da başka
   bilgisayara geçersen hesap yoktur. Şifreyi unutursan hesabı silip yenisini açarsın. Görselin çevrim
   içi odada oyunculara da görünür.
+
+Açılış ve çıkış:
+  Oyun açılınca HGA YAPIMCILIK açılış animasyonu ve müziği oynar (Geç tuşu ya da Esc ile atlanır).
+  Tarayıcılar sesi otomatik açmayabilir: o zaman "Sesi açmak için bir yere tıkla" yazar, tıklayınca
+  animasyon müzikle baştan başlar. Ses ayarını Ayarlar'dan kapatırsan müzik çalmaz.
+  Oyun içinde Menü -> "Kaydetmeden çık": o oturumdaki ilerleme atılır, oyunu açtığındaki kayıt kalır.
