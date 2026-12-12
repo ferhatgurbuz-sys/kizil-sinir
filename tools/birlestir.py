@@ -1,6 +1,6 @@
 # sablon.html + harita.json -> ../index.html
-import pathlib
+import pathlib, json
 d = pathlib.Path(__file__).parent
 s = (d / "sablon.html").read_text(encoding="utf-8")
 m = (d / "harita.json").read_text(encoding="utf-8")
-(d.parent / "index.html").write_text(s.replace("__MAPJSON__", m), encoding="utf-8")
+(d.parent / "index.html").write_text(s.replace("__MAPJSON__", "JSON.parse(" + json.dumps(m, ensure_ascii=False).replace("</", "<\\/") + ")"), encoding="utf-8")

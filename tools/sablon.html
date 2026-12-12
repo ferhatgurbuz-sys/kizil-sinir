@@ -241,6 +241,7 @@ const CX = MAP.c.map((c) => (c[0] / SCD + 180) * K), CY = MAP.c.map((c) => (84 -
 const BW = MAP.bb.map((b) => b[0] / SCD * K), BH = MAP.bb.map((b) => b[1] / SCD * K);
 const ARC = MAP.a.map((a) => { const o = new Float32Array(a.length); let x = 0, y = 0; for (let i = 0; i < a.length; i += 2) { x += a[i]; y += a[i + 1]; o[i] = (x / SCD + 180) * K; o[i + 1] = (84 - y / SCD) * K; } return o; });
 const ARCP = ARC.map((a) => { const p = new Path2D(); p.moveTo(a[0], a[1]); for (let i = 2; i < a.length; i += 2) p.lineTo(a[i], a[i + 1]); return p; });
+const ARCALL = new Path2D(); ARCP.forEach((q) => ARCALL.addPath(q));
 const PATH = [], BOX = [];
 MAP.g.forEach((pgs) => {
   const p = new Path2D(); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
@@ -2754,31 +2755,40 @@ function musicStop() {
 }
 ["pointerdown", "keydown"].forEach((ev) => addEventListener(ev, () => { if (ST.music && AC && AC.state === "suspended") AC.resume().catch(() => {}); if (ST.music && !MUS.iv) musicStart(); }, true));
 /* ---------- Menü arka planı: dünya haritası (bir kez çizilir, CSS ile yavaşça kayar) ---------- */
-let bgKey = "", bgT = 0;
+let bgKey = "", bgT = 0, bgTok = 0;
 function menuBg() {
   const cv2 = $("bgMap"); if (!cv2) return;
   cv2.style.display = S ? "none" : "block";
-  if (S) return;
+  if (S || !$("splash").hidden) return;
   const w = innerWidth, h = innerHeight, key = w + "x" + h;
   if (bgKey === key) { cv2.classList.add("on"); return; }
-  clearTimeout(bgT);
-  bgT = setTimeout(() => {
-    const q = Math.min(1.25, window.devicePixelRatio || 1), cw2 = Math.round(w * 1.1 * q), ch2 = Math.round(h * 1.1 * q);
-    cv2.width = cw2; cv2.height = ch2; const g = cv2.getContext("2d");
-    const sc = Math.max(cw2 / WW, ch2 / WH) * 1.18, mw = WW * sc, mh = WH * sc;
-    g.fillStyle = "#1a100a"; g.fillRect(0, 0, cw2, ch2);
-    g.save(); g.translate(cw2 / 2 - (0.55 * mw), ch2 / 2 - 0.42 * mh); g.scale(sc, sc);
-    g.lineWidth = 1 / sc; g.strokeStyle = "rgba(255,225,180,.06)";
-    for (let lon = -150; lon <= 180; lon += 30) { const x = (lon + 180) * K; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, WH); g.stroke(); }
-    for (let lat = 60; lat >= -60; lat -= 30) { const y = (84 - lat) * K; g.beginPath(); g.moveTo(0, y); g.lineTo(WW, y); g.stroke(); }
-    for (let i = 0; i < N; i++) { g.fillStyle = col(OWN0[i]); g.fill(PATH[i], "evenodd"); }
-    g.lineJoin = "round"; g.strokeStyle = "rgba(20,10,4,.6)"; g.lineWidth = 1.1 / sc; for (const pth of ARCP) g.stroke(pth);
+  if (bgTok && bgBuild === key) return;
+  bgBuild = key; const tok = ++bgTok; clearTimeout(bgT);
+  /* harita parça parça (donma olmasın diye) çizilir */
+  const q = Math.min(0.8, window.devicePixelRatio || 1), cw2 = Math.round(w * 1.1 * q), ch2 = Math.round(h * 1.1 * q);
+  const sc = Math.max(cw2 / WW, ch2 / WH) * 1.18, mw = WW * sc, mh = WH * sc;
+  const c = document.createElement("canvas"); c.width = cw2; c.height = ch2; const g = c.getContext("2d");
+  g.fillStyle = "#1a100a"; g.fillRect(0, 0, cw2, ch2);
+  g.save(); g.translate(cw2 / 2 - (0.55 * mw), ch2 / 2 - 0.42 * mh); g.scale(sc, sc);
+  g.lineWidth = 1 / sc; g.strokeStyle = "rgba(255,225,180,.06)";
+  for (let lon = -150; lon <= 180; lon += 30) { const x = (lon + 180) * K; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, WH); g.stroke(); }
+  for (let lat = 60; lat >= -60; lat -= 30) { const y = (84 - lat) * K; g.beginPath(); g.moveTo(0, y); g.lineTo(WW, y); g.stroke(); }
+  let i = 0;
+  const step = () => {
+    if (tok !== bgTok) return;
+    const t0 = performance.now();
+    while (i < N && performance.now() - t0 < 7) { g.fillStyle = col(OWN0[i]); g.fill(PATH[i], "evenodd"); i++; }
+    if (i < N) { bgT = setTimeout(step, 8); return; }
+    g.lineJoin = "round"; g.strokeStyle = "rgba(20,10,4,.6)"; g.lineWidth = 1.1 / sc; g.stroke(ARCALL);
     g.restore();
     const vg = g.createRadialGradient(cw2 / 2, ch2 / 2, Math.min(cw2, ch2) * 0.15, cw2 / 2, ch2 / 2, Math.max(cw2, ch2) * 0.72); vg.addColorStop(0, "rgba(16,9,5,.34)"); vg.addColorStop(1, "rgba(16,9,5,.82)"); g.fillStyle = vg; g.fillRect(0, 0, cw2, ch2);
-    bgKey = key; cv2.classList.add("on");
-  }, 30);
+    cv2.width = cw2; cv2.height = ch2; cv2.getContext("2d").drawImage(c, 0, 0);
+    bgKey = key; bgBuild = ""; cv2.classList.add("on");
+  };
+  bgT = setTimeout(step, 60);
 }
-addEventListener("resize", () => { if (!$("overlay").hidden && !S) { bgKey = ""; $("bgMap").classList.remove("on"); menuBg(); } });
+let bgBuild = "";
+addEventListener("resize", () => { if (!$("overlay").hidden && !S) { bgKey = ""; bgBuild = ""; $("bgMap").classList.remove("on"); menuBg(); } });
 /* ---------- Açılış: HGA YAPIMCILIK ---------- */
 let splMusic = null;
 function splashMusic() {
@@ -2832,10 +2842,10 @@ function showSplash(done) {
     const mw = Math.min(W * 0.96, (H * 0.8) * WW / WH), sc = mw / WW, mh = WH * sc, mk = (color, lw, glow) => {
       const c = document.createElement("canvas"); c.width = Math.round(mw); c.height = Math.round(mh); const x = c.getContext("2d"); x.scale(sc, sc);
       x.lineJoin = "round"; x.strokeStyle = color;
-      if (glow) { x.globalAlpha = 0.3; x.lineWidth = lw * 3.2 / sc; for (const pth of ARCP) x.stroke(pth); x.globalAlpha = 1; }
-      x.lineWidth = lw / sc; for (const pth of ARCP) x.stroke(pth); return c;
+      if (glow) { x.globalAlpha = 0.3; x.lineWidth = lw * 3.2 / sc; x.stroke(ARCALL); x.globalAlpha = 1; }
+      x.lineWidth = lw / sc; x.stroke(ARCALL); return c;
     };
-    maps = { mw, mh, sc, dim: mk("#7d2418", 0.9), hot: mk("#ff6a3c", 1.4, true) };
+    maps = { mw, mh, sc, dim: mk("#7d2418", 0.9), get hot() { return this._hot || (this._hot = mk("#ff6a3c", 1.4, true)); } };
     const mkR = (inner, outer, stops) => { const c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d"), gr = x.createRadialGradient(W / 2, H / 2, inner, W / 2, H / 2, outer); stops.forEach(([o, col2]) => gr.addColorStop(o, col2)); x.fillStyle = gr; x.fillRect(0, 0, W, H); return c; };
     glowC = mkR(0, Math.max(W, H) * 0.65, [[0, "rgba(160,30,15,1)"], [1, "rgba(10,5,3,0)"]]);
     vigC = mkR(Math.min(W, H) * 0.3, Math.max(W, H) * 0.75, [[0, "rgba(0,0,0,0)"], [1, "rgba(0,0,0,.62)"]]);
@@ -2852,7 +2862,7 @@ function showSplash(done) {
   };
   const onGesture = () => {
     if (!started) {
-      started = true; tryAudio(); t0 = performance.now();
+      started = true; tryAudio(); t0 = performance.now(); setTimeout(() => { void maps.hot; }, 0);
       if (ST.sound && AC) { if (AC.state === "running") startMusic(); else AC.resume().then(() => startMusic()).catch(() => {}); }
     } else finish();
   };
@@ -2929,7 +2939,7 @@ function start(data) {
   if (data && data.S && data.S.owner && data.S.owner.length === N && data.S.cnt && data.S.cnt.length === C && data.S.humans) {
     S = data.S; ME = data.ME; sel = data.sel ?? -1; selectedDiff = data.selectedDiff ?? 1; selectedLimit = data.selectedLimit ?? 0; selectedCty = data.selectedCty ?? selectedCty; fogOn = !!data.fogOn;
     NET.role = "solo"; newsSeen = S.news.length; bordDirty = true; $("overlay").hidden = true; resize(); goHome(); render();
-  } else { resize(); showIntro(); if (!MOCK && !/[?&]nosplash\b/.test(location.search) && (!navigator.webdriver || /[?&]splash\b/.test(location.search))) showSplash(() => {}); }
+  } else { resize(); const sp = !MOCK && !/[?&]nosplash\b/.test(location.search) && (!navigator.webdriver || /[?&]splash\b/.test(location.search)); if (sp) $("splash").hidden = false; showIntro(); if (sp) showSplash(() => menuBg()); }
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 </script>

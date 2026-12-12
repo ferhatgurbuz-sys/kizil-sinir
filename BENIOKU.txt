@@ -62,3 +62,6 @@ Başla ekranı: menülerin arkasında dünya haritası görünür (bir kez çizi
 Performans: oyun yavaş bir bilgisayarda kaydırma/yakınlaştırma sırasında karelerin uzadığını fark ederse
 çizim çözünürlüğünü kendiliğinden kademeli düşürür (2 -> 1,5 -> 1,25 -> 1) ve bunu tarayıcıda hatırlar.
 Kaydırırken yavaşsa harita yazıları geçici olarak gizlenir, durunca geri gelir.
+
+Açılış hızı: harita verisi JSON.parse ile okunur, menü haritası açılış animasyonu bittikten sonra parça parça
+çizilir; böylece ilk açılışta takılma azalır.
