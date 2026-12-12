@@ -51,3 +51,8 @@ Açılış ve çıkış:
   Tarayıcılar sesi otomatik açmayabilir: o zaman "Sesi açmak için bir yere tıkla" yazar, tıklayınca
   animasyon müzikle baştan başlar. Ses ayarını Ayarlar'dan kapatırsan müzik çalmaz.
   Oyun içinde Menü -> "Kaydetmeden çık": o oturumdaki ilerleme atılır, oyunu açtığındaki kayıt kalır.
+
+Müzik:
+  Oyunda "Kızıl Sınır Marşı" adlı arka plan şarkısı çalar (kodla üretilir, ~23 sn döngü, minör marş).
+  Savaştayken trampet, sert davul ve pirinç eklenir; barışta sakin çalar. M tuşu ya da
+  Ayarlar -> Müzik ile açılıp kapanır. Tarayıcı ilk tıklamaya kadar sesi engelleyebilir.

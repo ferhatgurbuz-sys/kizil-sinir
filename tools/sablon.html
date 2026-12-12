@@ -336,7 +336,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 const loadJ = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || "null") ?? d; } catch (e) { return d; } };
 const saveJ = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* yok */ } };
 let ACC = loadJ(ACC_KEY, null);
-const ST = Object.assign({ paper: true, lines: true, cities: true, troops: true, names: true, sound: true }, loadJ(SET_KEY, {}));
+const ST = Object.assign({ paper: true, lines: true, cities: true, troops: true, names: true, sound: true, music: true }, loadJ(SET_KEY, {}));
 let ACC_OK = false, GUEST = false;
 const accOn = () => !!ACC && (!ACC.h || ACC_OK);
 const NET = { role: "solo", t: null, cid: null, code: "", name: (ACC && !ACC.h && ACC.name) || "Oyuncu" };
@@ -1178,6 +1178,7 @@ function syncFs() { const on = !!(document.fullscreenElement || document.webkitF
 $("btnFs").onclick = toggleFs;
 document.addEventListener("fullscreenchange", syncFs); document.addEventListener("webkitfullscreenchange", syncFs);
 document.addEventListener("keydown", (e) => {
+  if ((e.key === "m" || e.key === "M") && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) { e.preventDefault(); ST.music = !ST.music; saveJ(SET_KEY, ST); if (ST.music) musicStart(); else musicStop(); if (S) { LOG = ST.music ? "Müzik açık." : "Müzik kapalı."; render(); } }
   if ((e.key === "f" || e.key === "F") && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) { e.preventDefault(); toggleFs(); }
 });
 $("chip").onclick = () => { if (S) openDev(); };
@@ -1289,7 +1290,7 @@ function myBox() {
     ${nof ? `<button type="button" data-act="dip" data-f="${S.offers[me][0]}" class="good" style="width:100%;margin-top:8px">${nof} barış önerisi var</button>` : ""}
     <div class="note" style="margin-top:8px">Hedef: dünyanın dörtte biri (${WIN_N} eyalet, vasallar dahil). Şu an ${sc}.${S.limit ? ` Tur sınırı ${S.limit}.` : ""}</div>
   </div>
-  <div class="panel box"><div class="keys"><kbd>Tık</kbd> eyalet seç · <kbd>Tekerlek</kbd> yakınlaştır · <kbd>Sürükle</kbd> kaydır<br><kbd>Boşluk</kbd> turu bitir · <kbd>D</kbd> diplomasi · <kbd>G</kbd> gazete · <kbd>B</kbd> asker al · <kbd>O</kbd> ordu · <kbd>N</kbd> çıkarma · <kbd>I</kbd> istatistik · <kbd>F</kbd> tam ekran · <kbd>?</kbd> yardım · <kbd>Esc</kbd> seçimi bırak</div></div>`;
+  <div class="panel box"><div class="keys"><kbd>Tık</kbd> eyalet seç · <kbd>Tekerlek</kbd> yakınlaştır · <kbd>Sürükle</kbd> kaydır<br><kbd>Boşluk</kbd> turu bitir · <kbd>D</kbd> diplomasi · <kbd>G</kbd> gazete · <kbd>B</kbd> asker al · <kbd>O</kbd> ordu · <kbd>N</kbd> çıkarma · <kbd>I</kbd> istatistik · <kbd>F</kbd> tam ekran · <kbd>M</kbd> müzik · <kbd>?</kbd> yardım · <kbd>Esc</kbd> seçimi bırak</div></div>`;
 }
 function armyBox() {
   const mine = S.armies.filter((a) => a.o === ME);
@@ -2102,7 +2103,7 @@ function segBind(id, get, set) {
     [...$(id).children].forEach((x) => x.setAttribute("aria-pressed", String(+x.dataset.d === get())));
   };
 }
-const SETS = [["paper", "Her turda gazete göster", "Tur bitince o turun tüm olayları bir gazetede açılır."], ["lines", "Eyalet sınır çizgileri", "Eyaletler arası ince çizgiler."], ["cities", "Şehir adları", "Yakınlaştıkça büyükten küçüğe şehir adları ve noktaları."], ["troops", "Asker sayıları", "Eyaletlerin üzerindeki sayılar."], ["names", "Ülke adları", "Uzaktan bakınca ülke adları."], ["sound", "Ses efektleri", "Savaş, fetih, barış ve tur sesleri."]];
+const SETS = [["paper", "Her turda gazete göster", "Tur bitince o turun tüm olayları bir gazetede açılır."], ["lines", "Eyalet sınır çizgileri", "Eyaletler arası ince çizgiler."], ["cities", "Şehir adları", "Yakınlaştıkça büyükten küçüğe şehir adları ve noktaları."], ["troops", "Asker sayıları", "Eyaletlerin üzerindeki sayılar."], ["names", "Ülke adları", "Uzaktan bakınca ülke adları."], ["sound", "Ses efektleri", "Savaş, fetih, barış ve tur sesleri."], ["music", "Müzik", "Oyun temalı arka plan şarkısı (M). Savaştayken tempo ve sertlik artar."]];
 const myAv = () => (accOn() && ACC.av ? { ...ACC.av, c: ACC.color } : null);
 const cleanAv = (a) => (a && typeof a === "object" && ((a.t === "sym" && AVSYM.includes(a.v)) || (a.t === "img" && typeof a.v === "string" && a.v.length < 30000)) ? { t: a.t, v: a.v, c: /^#[0-9a-f]{6}$/i.test(a.c) ? a.c : "#c9b79c" } : null);
 const SWATCH = ["#e5603f", "#f0b24a", "#9fd48a", "#4fb3bf", "#6f8fe0", "#b57edc", "#e57aa8", "#c9b79c"];
@@ -2210,6 +2211,7 @@ function showIntro(page) {
     $("card").onclick = (e) => {
       const b = e.target.closest("button[data-k]"); if (!b) return;
       const k = b.dataset.k; ST[k] = !ST[k]; saveJ(SET_KEY, ST); b.textContent = ST[k] ? "Açık" : "Kapalı"; b.setAttribute("aria-pressed", String(ST[k]));
+      if (k === "music") { if (ST.music) musicStart(); else musicStop(); }
       baseDirty = true; if (S) draw();
     };
     if (inGame) { $("resumeBtn").onclick = () => { $("overlay").hidden = true; render(); }; $("toMenu").onclick = () => { saveGame(); showIntro("menu"); }; if ($("noSave")) $("noSave").onclick = () => { if (!confirm("Kaydetmeden çıkılsın mı? Bu oturumdaki ilerleme kaybolur.")) return; try { if (CHK) localStorage.setItem(SAVE_KEY, CHK); else localStorage.removeItem(SAVE_KEY); } catch (e) { /* yok */ } showIntro("menu"); }; } else wireBack();
@@ -2577,6 +2579,64 @@ function showLobby() {
   $("leaveBtn").onclick = () => { closeNet(false); showIntro("online"); };
   lobbyParts();
 }
+/* ---------- Oyun müziği: "Kızıl Sınır Marşı" (kodla üretilir, döngü ~23 sn, savaşta sertleşir) ---------- */
+const MUS = { iv: 0, step: 0, next: 0, out: null, war: false, BPM: 84 };
+const MCH = { Am: [57, 60, 64], F: [53, 57, 60], G: [55, 59, 62], Dm: [50, 53, 57], E: [52, 56, 59] };
+const MBARS = ["Am", "Am", "F", "G", "Am", "Dm", "E", "E"];
+const MMEL = [[[0, 69, 0.9], [6, 72, 0.4], [8, 76, 1.2]], [[2, 74, 0.4], [4, 72, 0.4], [8, 69, 1.4]], [[0, 72, 0.9], [6, 69, 0.4], [8, 65, 1.2]], [[0, 71, 0.9], [6, 74, 0.4], [8, 67, 1.4]], [[0, 76, 0.9], [6, 79, 0.4], [8, 76, 0.6], [12, 74, 0.5]], [[0, 74, 0.9], [6, 77, 0.4], [8, 74, 0.6], [12, 72, 0.5]], [[0, 76, 0.5], [3, 80, 0.5], [6, 83, 0.6], [10, 80, 0.6]], [[0, 81, 1.2], [8, 80, 1.6]]];
+const mhz = (n) => 440 * Math.pow(2, (n - 69) / 12);
+/* tek 16'lık adımı t anına yazar; dest: çıkış düğümü */
+function musicSchedule(n, t, war, dest) {
+  const bar = Math.floor(n / 16) % 8, s = n % 16, ch = MCH[MBARS[bar]], SD = 60 / MUS.BPM / 4;
+  const tone = (f, d, type, v, lp, att, f2) => {
+    const o = AC.createOscillator(), g = AC.createGain(), fl = AC.createBiquadFilter(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+    fl.type = "lowpass"; fl.frequency.value = lp; att = att || 0.015;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + att); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(fl); fl.connect(g); g.connect(dest); o.start(t); o.stop(t + d + 0.05);
+  };
+  const noise = (d, v, hp) => {
+    const len = Math.floor(AC.sampleRate * d), b = AC.createBuffer(1, len, AC.sampleRate), x = b.getChannelData(0);
+    for (let i = 0; i < len; i++) x[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2);
+    const sr = AC.createBufferSource(), g = AC.createGain(), fl = AC.createBiquadFilter(); sr.buffer = b; fl.type = "highpass"; fl.frequency.value = hp; g.gain.value = v; sr.connect(fl); fl.connect(g); g.connect(dest); sr.start(t);
+  };
+  const kick = (v) => { tone(115, 0.34, "sine", v, 700, 0.004, 42); };
+  if (s === 0) {
+    const bd = SD * 16;
+    for (const m of ch) for (const dt of [-7, 7]) { const o = AC.createOscillator(), g = AC.createGain(), fl = AC.createBiquadFilter(); o.type = "sawtooth"; o.frequency.value = mhz(m); o.detune.value = dt; fl.type = "lowpass"; fl.frequency.value = war ? 1100 : 800; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(war ? 0.028 : 0.022, t + 0.7); g.gain.setValueAtTime(war ? 0.028 : 0.022, t + bd - 0.6); g.gain.exponentialRampToValueAtTime(0.0001, t + bd); o.connect(fl); fl.connect(g); g.connect(dest); o.start(t); o.stop(t + bd + 0.05); }
+    tone(mhz(ch[0] - 24), 1.3, "sine", 0.3, 400, 0.02);
+  }
+  if ([6, 10].includes(s) || (war && [3, 8, 14].includes(s))) tone(mhz(ch[0] - 24), 0.35, "triangle", 0.2, 500, 0.01);
+  if (s === 0) kick(0.34); if (s === 8) kick(0.22); if (war && (s === 10 || s === 14)) kick(0.3);
+  if (war && (s === 4 || s === 12)) noise(0.14, 0.17, 1800);
+  if (war && (s === 15 || s === 7)) noise(0.06, 0.05, 2500);
+  if (war && s % 2 === 0) noise(0.04, 0.02, 6000);
+  for (const [st, nt, d] of MMEL[bar]) if (st === s) {
+    if (war) { tone(mhz(nt - 12), d * SD * 4, "sawtooth", 0.09, 1500, 0.04); tone(mhz(nt), d * SD * 4, "sawtooth", 0.045, 2600, 0.04); }
+    else tone(mhz(nt), d * SD * 4, "triangle", 0.085, 2400, 0.012);
+  }
+}
+function musicTick() {
+  if (!AC) return;
+  if (!ST.music || document.hidden || !$("splash").hidden || AC.state !== "running") { MUS.next = Math.max(MUS.next, AC.currentTime + 0.12); return; }
+  const SD = 60 / MUS.BPM / 4;
+  while (MUS.next < AC.currentTime + 0.4) {
+    if (MUS.step % 16 === 0) MUS.war = !!(S && S.humans && !S.over && warsOf(ME).length);
+    musicSchedule(MUS.step, MUS.next, MUS.war, MUS.out); MUS.next += SD; MUS.step++;
+  }
+}
+function musicStart() {
+  if (!ST.music) return;
+  try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume().catch(() => {}); } catch (e) { return; }
+  if (!MUS.out) { const o = AC.createGain(), c = AC.createDynamicsCompressor(); o.gain.value = 0.0001; c.threshold.value = -16; c.ratio.value = 5; o.connect(c); c.connect(AC.destination); MUS.out = o; }
+  MUS.out.gain.cancelScheduledValues(AC.currentTime); MUS.out.gain.setTargetAtTime(0.45, AC.currentTime, 0.6);
+  if (!MUS.iv) { MUS.next = AC.currentTime + 0.15; MUS.iv = setInterval(musicTick, 100); }
+}
+function musicStop() {
+  if (!AC || !MUS.out) return;
+  MUS.out.gain.cancelScheduledValues(AC.currentTime); MUS.out.gain.setTargetAtTime(0.0001, AC.currentTime, 0.15);
+  clearInterval(MUS.iv); MUS.iv = 0;
+}
+["pointerdown", "keydown"].forEach((ev) => addEventListener(ev, () => { if (ST.music && AC && AC.state === "suspended") AC.resume().catch(() => {}); if (ST.music && !MUS.iv) musicStart(); }, true));
 /* ---------- Açılış: HGA YAPIMCILIK ---------- */
 let splMusic = null;
 function splashMusic() {
@@ -2709,6 +2769,7 @@ window.addEventListener("resize", () => { if (S) { resize(); draw(); } });
 document.fonts && document.fonts.ready.then(() => S && draw());
 window.claude?.hot?.snapshot?.(() => (NET.role === "solo" && S ? { S, ME, sel, selectedDiff, selectedCty, selectedLimit, fogOn } : {}));
 function start(data) {
+  musicStart();
   if (data && data.S && data.S.owner && data.S.owner.length === N && data.S.cnt && data.S.cnt.length === C && data.S.humans) {
     S = data.S; ME = data.ME; sel = data.sel ?? -1; selectedDiff = data.selectedDiff ?? 1; selectedLimit = data.selectedLimit ?? 0; selectedCty = data.selectedCty ?? selectedCty; fogOn = !!data.fogOn;
     NET.role = "solo"; newsSeen = S.news.length; bordDirty = true; $("overlay").hidden = true; resize(); goHome(); render();
