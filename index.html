@@ -31,6 +31,7 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family
 #app{position:fixed;inset:0;overflow:hidden}
 canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 canvas.drag{cursor:grabbing}
+#statCv{position:static;inset:auto;cursor:default;touch-action:auto}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 22px rgba(0,0,0,.35)}
 #top{position:absolute;left:0;right:0;top:0;height:54px;display:flex;align-items:center;gap:18px;padding:0 14px;background:linear-gradient(#3d2b1c,#2e2015);border-bottom:2px solid var(--line);z-index:3}
 #brand{font-family:var(--display);font-weight:900;font-size:26px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);line-height:1;white-space:nowrap}
@@ -88,6 +89,12 @@ button.good:hover:not(:disabled){background:#3c5e32!important}
 #tip{position:absolute;pointer-events:none;background:rgba(24,15,9,.95);border:1px solid var(--line);border-radius:6px;padding:6px 9px;font-size:12px;line-height:1.35;white-space:nowrap;z-index:4}
 #tip b{color:var(--gold)}
 #tip[hidden]{display:none}
+#tmr{font-size:13px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums;margin-right:6px}#tmr[hidden],#chat[hidden],#topbtn button[hidden]{display:none}
+#tmr b{color:var(--ink);font-size:16px}#tmr.warn b{color:var(--danger)}
+#chat{position:absolute;left:12px;bottom:12px;width:340px;z-index:6;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px;display:grid;gap:6px;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+#chatLog{max-height:210px;overflow:auto;font-size:13px;line-height:1.4;display:grid;gap:3px}#chatLog .m b{color:var(--gold)}#chatLog .me b{color:var(--good)}
+.tut-step{font-size:15px;line-height:1.55}.tut-dots{display:flex;gap:6px;margin:10px 0}.tut-dots i{width:9px;height:9px;border-radius:50%;background:#4a3524}.tut-dots i.on{background:var(--gold)}
+.tbl{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}.tbl th{text-align:left;color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.05em;padding:4px 6px;border-bottom:1px solid var(--line)}.tbl td{padding:5px 6px;border-bottom:1px solid rgba(80,55,35,.5)}.tbl tr.me td{color:var(--gold);font-weight:700}.tbl .n{text-align:right}
 .ov{position:fixed;inset:0;background:#1a100a;display:flex;align-items:center;justify-content:center;padding:24px;z-index:6;overflow:auto}
 .ov.dim{background:rgba(18,10,5,.82)}
 .ov[hidden]{display:none}
@@ -157,7 +164,9 @@ button.on{background:var(--ink);color:#2a1c13;border-color:var(--ink)}
     <div id="brand">Kızıl Sınır</div>
     <button id="chip" type="button" title="Ülkene git"></button>
     <div id="stats"></div>
+    <span id="tmr" hidden></span>
     <div id="topbtn">
+      <button id="btnChat" type="button" hidden>Sohbet<kbd>Enter</kbd></button>
       <button id="btnNews" type="button">Gazete<kbd>G</kbd></button>
       <button id="btnDip" type="button">Diplomasi<kbd>D</kbd></button>
       <button id="btnFs" type="button" title="Tam ekran (F)">Tam ekran<kbd>F</kbd></button>
@@ -168,6 +177,7 @@ button.on{background:var(--ink);color:#2a1c13;border-color:var(--ink)}
     <button id="tHome" type="button">Ülkem<small>H</small></button>
     <button id="tCap" type="button">Başkent<small>C</small></button>
     <button id="tDev" type="button">Gelişim<small>E</small></button>
+    <button id="tStat" type="button">İstatistik<small>I</small></button>
     <div class="sp"></div>
     <button id="zIn" type="button" aria-label="Yakınlaştır">+ Yakın</button>
     <button id="zOut" type="button" aria-label="Uzaklaştır">&minus; Uzak</button>
@@ -187,6 +197,9 @@ button.on{background:var(--ink);color:#2a1c13;border-color:var(--ink)}
 <div class="ov" id="overlay"><div class="card" id="card"></div></div>
 <div class="ov dim" id="dip" hidden><div class="card" id="dipCard" style="max-width:980px"></div></div>
 <div class="ov dim" id="newsOv" hidden><div class="card" id="newsCard" style="max-width:900px"></div></div>
+<div class="ov dim" id="statOv" hidden><div class="card" id="statCard" style="max-width:980px;width:min(980px,96vw);max-height:92vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px"></div></div>
+<div class="ov dim" id="tutOv" hidden><div class="card" id="tutCard" style="max-width:640px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:22px"></div></div>
+<div id="chat" hidden><div id="chatLog"></div><input id="chatIn" type="text" maxlength="200" placeholder="Mesaj yaz, Enter ile gönder" autocomplete="off"></div>
 <div class="ov dim" id="devOv" hidden><div class="card" id="devCard" style="max-width:860px"></div></div>
 
 <script>
@@ -235,6 +248,8 @@ MAP.g.forEach((pgs) => {
 });
 const ARCU = ARC.map(() => []);
 MAP.g.forEach((pgs, p) => pgs.forEach((rs) => rs.forEach((r) => r.forEach((ai) => { const k = ai < 0 ? ~ai : ai; if (!ARCU[k].includes(p)) ARCU[k].push(p); }))));
+const COAST = new Uint8Array(N);
+MAP.g.forEach((pgs, p) => pgs.forEach((rs) => rs.forEach((r) => r.forEach((ai) => { if (ARCU[ai < 0 ? ~ai : ai].length < 2) COAST[p] = 1; }))));
 const ADJ = Array.from({ length: N }, () => []);
 const EDGES = [];
 MAP.land.forEach(([a, b]) => { ADJ[a].push(b); ADJ[b].push(a); EDGES.push([a, b, false]); });
@@ -277,7 +292,7 @@ const DIFFS = ["Kolay", "Normal", "Zor"], LIMITS = [0, 60, 120, 200];
 const AI_INCOME = [0.8, 1, 1.25];
 const AI_THRESH = [1.7, 1.3, 1.1];
 const WAR_BASE = [0.012, 0.022, 0.04];
-const BUY_COST = 1, FORT_COST = 100, MAXT = 50000, GIFT = 20, ARMY_SPEED = 2, START_TROOPS = 1000;
+const BUY_COST = 1, FORT_COST = 100, MAXT = 50000, GIFT = 20, ARMY_SPEED = 2, START_TROOPS = 1000, NAVY_RANGE = 60, NAVY_SPEED = 30, TIMERS = [0, 30, 60, 90];
 const SAVE_KEY = "kizilsinir.kayit.4", ACC_KEY = "kizilsinir.hesap.1", SET_KEY = "kizilsinir.ayar.1";
 const DEVMAX = 10;
 const MOCK = typeof location !== "undefined" && /[?&]mock\b/.test(location.search);
@@ -289,6 +304,8 @@ let sel = -1, peek = -1, armyMode = false, buyN = 0, sendPct = 100, hoverPath = 
 let selectedDiff = 1, selectedLimit = 0, selectedCty = CN.indexOf("Türkiye"), fogOn = false;
 let L = null;                 // oda ön salonu
 const flash = new Map();
+const FXQ = [];
+let fxGid = null, fxSeen = 0, sndGid = null, sndNews = 0, sndDay = 0, navyMode = false, TD = 0, tDay = -1, PING = -1, CHAT = [], chatUnread = 0, chatOpen = false;
 const V = { s: 1, ox: 0, oy: 0 };
 let cw = 300, ch = 300, dpr = 1;
 
@@ -301,7 +318,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 const loadJ = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || "null") ?? d; } catch (e) { return d; } };
 const saveJ = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* yok */ } };
 let ACC = loadJ(ACC_KEY, null);
-const ST = Object.assign({ paper: true, lines: true, cities: true, troops: true, names: true }, loadJ(SET_KEY, {}));
+const ST = Object.assign({ paper: true, lines: true, cities: true, troops: true, names: true, sound: true }, loadJ(SET_KEY, {}));
 const NET = { role: "solo", t: null, cid: null, code: "", name: (ACC && ACC.name) || "Oyuncu" };
 
 /* ---------- Kurulum ---------- */
@@ -311,7 +328,7 @@ function newGame(diff, humans, fog, limit) {
     owner: OWN0.slice(), troops: new Array(N).fill(0), fort: new Array(N).fill(false), used: new Array(N).fill(false),
     cnt: new Array(C).fill(0), cap: MAP.cap.slice(), gold: new Array(C).fill(30),
     war: {}, wdec: {}, truce: {}, pact: {}, ally: {}, vassal: {}, rel: {}, offers: {}, ready: {}, prop: {}, news: [], nid: 0, turnFrom: 0, paperFrom: 0, players: {}, names: {}, ev: "",
-    eco: new Array(C).fill(0), tech: new Array(C).fill(0), pol: new Array(C).fill(0), pm: new Array(N).fill(0), armies: [], aid: 0
+    eco: new Array(C).fill(0), tech: new Array(C).fill(0), pol: new Array(C).fill(0), pm: new Array(N).fill(0), armies: [], aid: 0, fx: [], fxn: 0, gid: Math.random().toString(36).slice(2, 9), tmax: 0, hist: [], trk: []
   };
   for (let p = 0; p < N; p++) S.cnt[OWN0[p]]++;
   /* her ülke 1000 askerle başlar: başkent %25, kalanı eyaletlere nüfus payına göre */
@@ -334,9 +351,16 @@ function newGame(diff, humans, fog, limit) {
     S.war[key(e[0], e[1])] = 1; S.rel[key(e[0], e[1])] = -40; made++;
     addNews(`${CN[e[0]]} ile ${CN[e[1]]} arasında çatışma çıktı.`, [e[0], e[1]], "decl");
   }
-  flash.clear(); peek = -1; sel = -1; dipSel = -1; newsSeen = S.news.length; bordDirty = true;
+  { const ord = [...Array(C).keys()].sort((a, b) => S.cnt[b] - S.cnt[a]); const t = new Set(humans); for (const c of ord) { if (t.size >= humans.length + 8) break; t.add(c); } S.trk = [...t]; refreshTot(); recordHist(); }
+  flash.clear(); FXQ.length = 0; peek = -1; sel = -1; dipSel = -1; newsSeen = S.news.length; bordDirty = true;
   LOG = "Kendi eyaletlerinden birine tıkla, sonra komşu eyalete tıkla. Başka bir ülkeye saldırmak için önce savaş ilan et (sağdaki kart).";
 }
+function recordHist() {
+  if (!S.trk) return;
+  S.hist.push({ d: S.day, v: S.trk.map((c) => [S.cnt[c], TOT ? TOT.tr[c] : 0, Math.round(S.gold[c])]) });
+  if (S.hist.length > 400) S.hist.shift();
+}
+function fxPush(f, t, w) { if (f === undefined || f < 0) return; S.fx.push({ id: S.fxn++, f, t, w: w ? 1 : 0 }); if (S.fx.length > 40) S.fx.shift(); }
 function addNews(t, cs, k) { S.news.unshift({ id: S.nid++, d: S.day, t, c: cs || [], k: k || "evt" }); if (S.news.length > 400) S.news.pop(); }
 const isHuman = (f) => S.humans.includes(f);
 const alive = (f) => f >= 0 && S.cnt[f] > 0;
@@ -449,13 +473,13 @@ function checkEnd() {
 }
 function attack(from, to, sent) {
   S.troops[from] -= sent;
-  return attackCore(S.owner[from], to, sent);
+  return attackCore(S.owner[from], to, sent, from);
 }
-function attackCore(att, to, sent) {
+function attackCore(att, to, sent, from) {
   const def = S.owner[to];
   const a = sent * (0.9 + Math.random() * 0.25) * (S.winter ? 0.85 : 1) * (1 + 0.05 * S.tech[att]);
   const m = defMult(to);
-  const stand = S.armies.filter((x) => x.at === to && x.o === def);
+  const stand = S.armies.filter((x) => x.at === to && x.o === def && !x.sea);
   const sn = stand.reduce((t, x) => t + x.n, 0), tot = S.troops[to] + sn, d = tot * m;
   if (a > d) {
     const wasCap = def >= 0 && S.cap[def] === to;
@@ -468,9 +492,11 @@ function attackCore(att, to, sent) {
       else addNews(`${CN[att]}, ${CN[def]}'e ait ${PN[to]} eyaletini aldı.`, [att, def], "cap");
       addRel(att, def, -4);
     } else addNews(`${CN[att]}, bağımsız ${PN[to]} bölgesini aldı.`, [att], "cap");
+    fxPush(from, to, true);
     checkEnd();
     return true;
   }
+  fxPush(from, to, false);
   const rem = Math.max(1, Math.round((d - a * 0.8) / m)), f = rem / tot;
   S.troops[to] = Math.max(1, Math.round(S.troops[to] * f));
   stand.forEach((x) => { x.n = Math.max(1, Math.round(x.n * f)); });
@@ -591,6 +617,37 @@ function aiTurn(c) {
 }
 
 /* ---------- Gün akışı ---------- */
+function randomEvents() {
+  const n = 1 + (Math.random() < 0.5 ? 1 : 0);
+  for (let k = 0; k < n; k++) {
+    const c = (S.humans.length && Math.random() < 0.25) ? S.humans[rnd(S.humans.length)] : rnd(C);
+    if (!alive(c)) continue;
+    const ps = PBYC[c].filter((p) => S.owner[p] === c); if (!ps.length) continue;
+    const p = ps[rnd(ps.length)], r = Math.random(), inc = income(c);
+    if (r < 0.2) {
+      const lose = Math.min(S.troops[p] - 1, Math.round(S.troops[p] * 0.3)); if (lose < 1) continue;
+      S.troops[p] -= lose; setFlash(p);
+      S.ev = `${CN[c]}, ${PN[p]} eyaletinde isyan çıktı: ${lose} asker kaybedildi.`; addNews(S.ev, [c], "evt");
+    } else if (r < 0.4) {
+      const g = Math.min(Math.round(S.gold[c]), Math.round(inc * 1.5) + 5); S.gold[c] -= g;
+      ps.forEach((q) => { S.pm[q] = Math.round(S.pm[q] * 0.75); });
+      S.ev = `${CN[c]} kıtlıkla boğuşuyor: ${g} altın gitti, asker havuzları küçüldü.`; addNews(S.ev, [c], "evt");
+    } else if (r < 0.55) {
+      const hit = ps.slice().sort(() => Math.random() - 0.5).slice(0, 3);
+      hit.forEach((q) => { S.pm[q] = Math.round(S.pm[q] * 0.6); S.troops[q] = Math.max(1, Math.round(S.troops[q] * 0.9)); });
+      S.ev = `${CN[c]}'de salgın: ${hit.map((q) => PN[q]).join(", ")} etkilendi.`; addNews(S.ev, [c], "evt");
+    } else if (r < 0.75) {
+      const g = Math.round(inc * 1.2) + 10; S.gold[c] += g;
+      S.ev = `${CN[c]}'de bereketli hasat ve ticaret patlaması: +${g} altın.`; addNews(S.ev, [c], "evt");
+    } else if (r < 0.88) {
+      const add = Math.round(S.troops[p] * 0.2) + 10; S.troops[p] = Math.min(MAXT, S.troops[p] + add); setFlash(p);
+      S.ev = `${CN[c]}'de gönüllüler silaha sarıldı: ${PN[p]} eyaletine +${add} asker.`; addNews(S.ev, [c], "evt");
+    } else {
+      S.fort[p] = false; S.troops[p] = Math.max(1, Math.round(S.troops[p] * 0.85)); setFlash(p);
+      S.ev = `${CN[c]}, ${PN[p]} eyaletinde deprem: kale yıkıldı, asker kaybı yaşandı.`; addNews(S.ev, [c], "evt");
+    }
+  }
+}
 function startDay() {
   S.day++;
   S.winter = false; S.ev = "";
@@ -612,11 +669,13 @@ function startDay() {
       }
     }
   }
+  if (!S.over) randomEvents();
   const inc = new Array(C).fill(0);
   for (let f = 0; f < C; f++) if (alive(f)) inc[f] = income(f);
   for (let f = 0; f < C; f++) if (alive(f)) S.gold[f] += inc[f];
   for (let i = 0; i < N; i++) { const o = S.owner[i]; if (o >= 0) S.pm[i] = Math.min(pmCap(i), S.pm[i] + pmGrow(i)); }
   S.used.fill(false);
+  refreshTot(); recordHist();
   if (S.limit && S.day > S.limit && !S.over) checkEnd();
 }
 function step() {
@@ -666,6 +725,7 @@ function act(pid, c) {
       return { msg: `${PN[i]} eyaletinde ${k} asker toplandı. Kalan havuz: ${S.pm[i]}.` };
     }
     case "army": return armyOrder(pid, c);
+    case "navy": return navyOrder(pid, c);
     case "halt": {
       const a = S.armies.find((x) => x.id === c.id && x.o === pid);
       if (!a) return { msg: "Ordu bulunamadı.", fail: 1 };
@@ -745,17 +805,44 @@ function armyOrder(pid, c) {
   S.armies.push({ id: S.aid++, o: pid, n, at: from, path, dst: to });
   return { msg: `<em>${n} askerlik ordu</em> yola çıktı: ${PN[from]} → ${PN[to]}. Varış yaklaşık ${Math.ceil(path.length / ARMY_SPEED)} tur.` };
 }
+function navyOrder(pid, c) {
+  const { from, to } = c;
+  if (!(from >= 0 && from < N && to >= 0 && to < N) || from === to || S.owner[from] !== pid) return { msg: "Geçersiz çıkarma emri.", fail: 1 };
+  if (!COAST[from] || !COAST[to]) return { msg: "Çıkarma için hem çıkış hem hedef eyalet kıyıda olmalı.", fail: 1 };
+  const o = S.owner[to];
+  if (o !== pid && o >= 0 && !atWar(pid, o)) return { msg: `${CN[o]} ile savaşta değilsin. Önce savaş ilan et.`, fail: 1 };
+  if (o !== pid && o >= 0 && warBlocked(pid, o)) return { msg: "Birliklerin hâlâ seferber oluyor, çıkarma için biraz bekle.", fail: 1 };
+  const d = Math.hypot(CX[from] - CX[to], CY[from] - CY[to]);
+  if (d > NAVY_RANGE) return { msg: "Hedef donanmanın menzilinden uzak. Daha yakın bir kıyı eyaleti seç.", fail: 1 };
+  const n = Math.min(Math.max(1, c.n | 0), S.troops[from] - 1);
+  if (n < 1) return { msg: "Gemiye bindirmek için en az 2 asker gerekir.", fail: 1 };
+  const cost = Math.ceil(n / 10);
+  if (S.gold[pid] < cost) return { msg: `Gemiler için ${cost} altın gerekir.`, fail: 1 };
+  S.gold[pid] -= cost; S.troops[from] -= n;
+  const eta = Math.max(1, Math.ceil(d / NAVY_SPEED));
+  S.armies.push({ id: S.aid++, o: pid, n, at: from, path: [to], dst: to, sea: 1, eta, eta0: eta, from });
+  return { msg: `<em>${n} asker</em> gemilere bindi: ${PN[from]} → ${PN[to]}. Çıkarma ${eta} tur sonra (${cost} altın).` };
+}
 function moveArmies() {
   for (const a of S.armies.slice()) {
     if (a.dead) continue;
-    if (!alive(a.o) || S.owner[a.at] !== a.o) { a.dead = true; continue; }
+    if (!alive(a.o) || (!a.sea && S.owner[a.at] !== a.o)) { a.dead = true; continue; }
+    if (a.sea) {
+      if (--a.eta > 0) continue;
+      const nx = a.dst, o = S.owner[nx];
+      a.dead = true;
+      if (o === a.o) { S.troops[nx] = Math.min(MAXT, S.troops[nx] + a.n); fxPush(a.from, nx, true); }
+      else if (o === -1 || (atWar(a.o, o) && !warBlocked(a.o, o))) attackCore(a.o, nx, Math.round(a.n * 0.85), a.from);
+      else if (S.owner[a.from] === a.o) S.troops[a.from] = Math.min(MAXT, S.troops[a.from] + a.n);
+      continue;
+    }
     for (let h = 0; h < ARMY_SPEED && !a.dead; h++) {
       const nx = a.path[0];
       const land = () => { S.troops[a.at] = Math.min(MAXT, S.troops[a.at] + a.n); a.dead = true; };
       if (nx === undefined) { land(); break; }
       const o = S.owner[nx];
       if (o === a.o) { a.at = nx; a.path.shift(); if (!a.path.length) { land(); break; } continue; }
-      if (o === -1 || (atWar(a.o, o) && !warBlocked(a.o, o))) { a.dead = true; attackCore(a.o, nx, a.n); break; }
+      if (o === -1 || (atWar(a.o, o) && !warBlocked(a.o, o))) { a.dead = true; attackCore(a.o, nx, a.n, a.at); break; }
       land(); break;
     }
   }
@@ -838,12 +925,13 @@ function dispatch(c) {
   if (NET.role === "client") { NET.t.emit("cmd", { cid: NET.cid, c }); LOG = "Komut gönderildi."; render(); return; }
   const r = act(ME, c) || {};
   if (r.res) LOG = summarize(r.res, 1); else if (r.msg) LOG = r.msg;
-  if (r.fail && c.t === "go") sel = c.from;
+  if (r.fail && (c.t === "go" || c.t === "army" || c.t === "navy")) sel = c.from;
+  if (r.fail) sfx("err");
   if (NET.role === "host") broadcastState(null, r.res || null); else saveGame();
   render();
   if (r.res && !S.over && ST.paper) openPaper(true);
 }
-function broadcastState(reply, res) { NET.t.emit("state", { S, reply, res }); }
+function broadcastState(reply, res) { armTimer(); if (S.tmax) S.tl = Math.max(0, Math.round((TD - Date.now()) / 1000)); NET.t.emit("state", { S, reply, res }); }
 function hostApply(cid, c) {
   const pid = S && S.players[cid];
   if (pid === undefined) return;
@@ -862,8 +950,9 @@ function saveGame() {
   if (NET.role !== "solo" || !S || S.over) return;
   try { localStorage.setItem(SAVE_KEY, JSON.stringify({ S, ME })); } catch (e) { /* kayıt yok */ }
 }
+function fixSave(d) { const x = d.S; x.fx = x.fx || []; x.fxn = x.fxn || 0; x.hist = x.hist || []; x.trk = x.trk || []; x.gid = x.gid || Math.random().toString(36).slice(2, 9); x.tmax = x.tmax || 0; return d; }
 function loadSave() {
-  try { const d = JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); return d && d.S && d.S.owner && d.S.owner.length === N && d.S.cnt && d.S.cnt.length === C && d.S.eco && d.S.pm && d.S.armies && d.S.humans ? d : null; } catch (e) { return null; }
+  try { const d = JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); return d && d.S && d.S.owner && d.S.owner.length === N && d.S.cnt && d.S.cnt.length === C && d.S.eco && d.S.pm && d.S.armies && d.S.humans ? fixSave(d) : null; } catch (e) { return null; }
 }
 
 /* ---------- Oyuncu etkileşimi ---------- */
@@ -871,9 +960,16 @@ const ownerName = (o) => (o >= 0 ? CN[o] : "Bağımsız bölge");
 const sendAmt = () => Math.max(1, Math.floor(Math.max(0, S.troops[sel] - 1) * sendPct / 100));
 function onTap(i) {
   if (!S) return;
-  if (i < 0) { armyMode = false; hoverPath = null; sel = -1; peek = -1; render(); return; }
+  if (i < 0) { armyMode = false; navyMode = false; hoverPath = null; sel = -1; peek = -1; render(); return; }
   const o = S.owner[i];
   if (S.over || !alive(ME)) { peek = i; sel = -1; render(); return; }
+  if (navyMode && sel >= 0) {
+    const from = sel; navyMode = false;
+    if (i === from) { render(); return; }
+    sel = -1; peek = -1;
+    dispatch({ t: "navy", from, to: i, n: Math.max(1, Math.floor(Math.max(0, S.troops[from] - 1) * sendPct / 100)) });
+    return;
+  }
   if (armyMode && sel >= 0) {
     const from = sel; armyMode = false; hoverPath = null;
     if (i === from) { render(); return; }
@@ -897,11 +993,12 @@ function onTap(i) {
 document.addEventListener("click", (e) => {
   const b = e.target.closest("button[data-act]"); if (!b || b.disabled || !S) return;
   const a = b.dataset.act;
-  if (a === "buy") { if (sel >= 0 && buyN > 0) { dispatch({ t: "buy", i: sel, n: buyN }); } }
+  if (a === "buy") { if (sel >= 0 && buyN > 0) { sfx("buy"); dispatch({ t: "buy", i: sel, n: buyN }); } }
   else if (a === "fort") { if (sel >= 0) dispatch({ t: "fort", i: sel }); }
   else if (a === "gather") { if (sel >= 0) dispatch({ t: "gather", i: sel }); }
   else if (a === "spread") { if (sel >= 0) dispatch({ t: "spread", i: sel }); }
-  else if (a === "army") { armyMode = !armyMode; hoverPath = null; render(); }
+  else if (a === "army") { armyMode = !armyMode; navyMode = false; hoverPath = null; sfx("click"); render(); }
+  else if (a === "navy") { navyMode = !navyMode; armyMode = false; hoverPath = null; sfx("click"); render(); }
   else if (a === "halt") dispatch({ t: "halt", id: +b.dataset.id });
   else if (a === "devopen") openDev();
   else if (a === "dev") dispatch({ t: "dev", k: b.dataset.k });
@@ -919,6 +1016,9 @@ $("btnEnd").onclick = endTurnCmd;
 $("btnDip").onclick = () => openDip();
 $("btnNews").onclick = () => openPaper(false);
 $("btnMenu").onclick = () => showIntro("settings");
+$("tStat").onclick = () => openStats();
+$("btnChat").onclick = () => toggleChat();
+$("chatIn").addEventListener("keydown", (e) => { if (e.key === "Enter") { sendChat($("chatIn").value); $("chatIn").value = ""; } });
 function toggleFs() {
   const d = document, el = d.documentElement;
   try {
@@ -1010,11 +1110,12 @@ function provBox(i, mineSel) {
       <div class="vrow"><span><b id="sendTxt">${Math.max(1, Math.floor(maxSend * sendPct / 100))}</b> / ${maxSend} asker</span><span>%<b id="sendPctTxt">${sendPct}</b></span></div>
     <div class="grid2" style="margin-top:8px">
       <button type="button" data-act="army" class="${armyMode ? "on" : ""}"${over || maxSend < 1 ? " disabled" : ""}>Ordu gönder<small>${armyMode ? "hedefe tıkla" : "uzak hedefe yürüt"}</small></button>
+      <button type="button" data-act="navy" class="${navyMode ? "on" : ""}"${over || maxSend < 1 || !COAST[i] ? " disabled" : ""}>Çıkarma<small>${COAST[i] ? (navyMode ? "kıyı hedefe tıkla" : "gemiyle, kıyıdan kıyıya") : "bu eyalet kıyıda değil"}</small></button>
       <button type="button" data-act="fort"${over || S.fort[i] || g < FORT_COST ? " disabled" : ""}>Kale kur<kbd>K</kbd><small>${FORT_COST} altın, savunma x1,5</small></button>
       <button type="button" data-act="gather"${over ? " disabled" : ""}>Topla<kbd>T</kbd><small>komşulardan buraya</small></button>
-      <button type="button" data-act="spread"${over ? " disabled" : ""}>Dağıt<kbd>Y</kbd><small>komşulara eşit</small></button>
+      <button type="button" data-act="spread" style="grid-column:1/-1"${over ? " disabled" : ""}>Dağıt<kbd>Y</kbd><small>komşulara eşit</small></button>
     </div>
-    <div class="note" style="margin-top:8px">${armyMode ? "<b>Ordu modu:</b> haritada hedef eyalete tıkla (Esc iptal). Ordu bir turda " + ARMY_SPEED + " eyalet ilerler; yolu senin topraklarından geçmeli." : "Komşu eyalete tıklarsan kaydırıcıdaki kadar asker hemen gider. Uzak hedef için <b>Ordu gönder</b>."}</div>`;
+    <div class="note" style="margin-top:8px">${navyMode ? "<b>Çıkarma modu:</b> menzildeki (mavi daire) bir kıyı eyaletine tıkla. Gemiler " + NAVY_SPEED + " birim/tur gider, 10 askere 1 altın, vuruşta %15 kayıp. Esc iptal." : ""}${armyMode ? "<b>Ordu modu:</b> haritada hedef eyalete tıkla (Esc iptal). Ordu bir turda " + ARMY_SPEED + " eyalet ilerler; yolu senin topraklarından geçmeli." : "Komşu eyalete tıklarsan kaydırıcıdaki kadar asker hemen gider. Uzak hedef için <b>Ordu gönder</b>."}</div>`;
   } else if (o !== ME && sel >= 0 && !ADJ[sel].includes(i)) h += `<div class="note" style="margin-top:6px">Bu eyalet seçili eyaletine komşu değil.</div>`;
   else if (o !== ME && sel < 0 && alive(ME)) h += `<div class="note" style="margin-top:6px">Saldırmak için önce sınırdaki kendi eyaletini seç, sonra buna tıkla.</div>`;
   return h + "</div>";
@@ -1034,12 +1135,12 @@ function myBox() {
     ${nof ? `<button type="button" data-act="dip" data-f="${S.offers[me][0]}" class="good" style="width:100%;margin-top:8px">${nof} barış önerisi var</button>` : ""}
     <div class="note" style="margin-top:8px">Hedef: dünyanın dörtte biri (${WIN_N} eyalet, vasallar dahil). Şu an ${sc}.${S.limit ? ` Tur sınırı ${S.limit}.` : ""}</div>
   </div>
-  <div class="panel box"><div class="keys"><kbd>Tık</kbd> eyalet seç · <kbd>Tekerlek</kbd> yakınlaştır · <kbd>Sürükle</kbd> kaydır<br><kbd>Boşluk</kbd> turu bitir · <kbd>D</kbd> diplomasi · <kbd>G</kbd> gazete · <kbd>B</kbd> asker al · <kbd>O</kbd> ordu gönder · <kbd>Esc</kbd> seçimi bırak</div></div>`;
+  <div class="panel box"><div class="keys"><kbd>Tık</kbd> eyalet seç · <kbd>Tekerlek</kbd> yakınlaştır · <kbd>Sürükle</kbd> kaydır<br><kbd>Boşluk</kbd> turu bitir · <kbd>D</kbd> diplomasi · <kbd>G</kbd> gazete · <kbd>B</kbd> asker al · <kbd>O</kbd> ordu · <kbd>N</kbd> çıkarma · <kbd>I</kbd> istatistik · <kbd>F</kbd> tam ekran · <kbd>?</kbd> yardım · <kbd>Esc</kbd> seçimi bırak</div></div>`;
 }
 function armyBox() {
   const mine = S.armies.filter((a) => a.o === ME);
   if (!mine.length) return "";
-  return `<div class="panel box"><div class="cap">Yoldaki ordular (${mine.length})</div>${mine.map((a) => `<div class="sub" style="margin-top:6px"><b>${fmtT(a.n)}</b> asker · ${esc(PN[a.at])} → ${esc(PN[a.dst])} · ${Math.ceil(a.path.length / ARMY_SPEED)} tur<br><span class="grid2" style="margin-top:4px"><button type="button" data-act="focus" data-i="${a.at}">Göster</button><button type="button" data-act="halt" data-id="${a.id}">Durdur</button></span></div>`).join("")}</div>`;
+  return `<div class="panel box"><div class="cap">Yoldaki ordular (${mine.length})</div>${mine.map((a) => `<div class="sub" style="margin-top:6px"><b>${fmtT(a.n)}</b> asker · ${a.sea ? "⚓ " + esc(PN[a.from]) : esc(PN[a.at])} → ${esc(PN[a.dst])} · ${a.sea ? a.eta : Math.ceil(a.path.length / ARMY_SPEED)} tur<br><span class="grid2" style="margin-top:4px"><button type="button" data-act="focus" data-i="${a.at}">Göster</button><button type="button" data-act="halt" data-id="${a.id}">Durdur</button></span></div>`).join("")}</div>`;
 }
 function renderSide() {
   let h = "";
@@ -1235,7 +1336,7 @@ function hit(px, py) {
   return best;
 }
 let hoverBusy = false;
-function armiesAt(i) { let n = 0; for (const a of S.armies) if (a.at === i && (a.o === ME || seen(i))) n += a.n; return n; }
+function armiesAt(i) { let n = 0; for (const a of S.armies) if (a.at === i && !a.sea && (a.o === ME || seen(i))) n += a.n; return n; }
 function updateHover(px, py) {
   if (!S || hoverBusy) return;
   hoverBusy = true;
@@ -1259,14 +1360,18 @@ document.addEventListener("keydown", (e) => {
   if (!S || e.ctrlKey || e.metaKey || e.altKey) return;
   if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) { if (e.key === "Escape") e.target.blur(); return; }
   if (!$("newsOv").hidden && (e.key === "Escape" || e.key === "Enter" || e.key === " ")) { e.preventDefault(); closePaper(); return; }
-  if (e.key === "Escape") { if (!$("devOv").hidden) $("devOv").hidden = true; else if (!$("dip").hidden) closeDip(); else { if (armyMode) { armyMode = false; hoverPath = null; } else { sel = -1; peek = -1; } render(); } return; }
-  if (!$("dip").hidden || !$("newsOv").hidden || !$("devOv").hidden || !$("overlay").hidden) return;
+  if (e.key === "Escape") { if (!$("tutOv").hidden) closeTut(true); else if (!$("statOv").hidden) closeStats(); else if (chatOpen) toggleChat(false); else if (!$("devOv").hidden) $("devOv").hidden = true; else if (!$("dip").hidden) closeDip(); else { if (armyMode || navyMode) { armyMode = false; navyMode = false; hoverPath = null; } else { sel = -1; peek = -1; } render(); } return; }
+  if (!$("dip").hidden || !$("newsOv").hidden || !$("devOv").hidden || !$("overlay").hidden || !$("statOv").hidden || !$("tutOv").hidden) return;
   const k = e.key.toLowerCase();
   const clk = (sel2) => { const b = document.querySelector(sel2); if (b && !b.disabled) b.click(); };
   if (e.key === " ") { e.preventDefault(); endTurnCmd(); }
   else if (k === "d") openDip();
   else if (k === "g") openPaper(false);
   else if (k === "e") openDev();
+  else if (k === "i") openStats();
+  else if (k === "?") showTutorial(true);
+  else if (k === "n") clk('button[data-act="navy"]');
+  else if (e.key === "Enter" && NET.role !== "solo") { e.preventDefault(); toggleChat(true); }
   else if (k === "h") goHome();
   else if (k === "c") $("tCap").click();
   else if (k === "b") clk('#buyBtn');
@@ -1414,15 +1519,19 @@ function draw() {
     ctx.font = "700 13px Archivo,sans-serif"; ctx.fillStyle = "#ffe9a8"; const e = hoverPath[hoverPath.length - 1];
     halo(`${Math.ceil(hoverPath.length / ARMY_SPEED)} tur`, sx(e), sy(e) - 16);
   }
+  if (navyMode && sel >= 0) {
+    ctx.setLineDash([7, 6]); ctx.strokeStyle = "rgba(125,205,255,.8)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx(sel), sy(sel), NAVY_RANGE * V.s, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+  }
   for (const a of S.armies) {
-    if (a.o !== ME && !seen(a.at)) continue;
-    const x = sx(a.at), y = sy(a.at);
+    if (a.o !== ME && !seen(a.sea ? a.from : a.at)) continue;
+    const pr = a.sea ? 1 - a.eta / a.eta0 : 0;
+    const x = a.sea ? sx(a.from) + (sx(a.dst) - sx(a.from)) * pr : sx(a.at), y = a.sea ? sy(a.from) + (sy(a.dst) - sy(a.from)) * pr : sy(a.at);
     if (x < -30 || x > cw + 30 || y < 40 || y > ch + 30) continue;
     if (a.o === ME && a.path.length) {
-      ctx.lineWidth = 2; ctx.strokeStyle = "rgba(255,225,150,.9)"; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(x, y);
+      ctx.lineWidth = 2; ctx.strokeStyle = a.sea ? "rgba(125,205,255,.9)" : "rgba(255,225,150,.9)"; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(x, y);
       for (const p of a.path) ctx.lineTo(sx(p), sy(p)); ctx.stroke(); ctx.setLineDash([]);
     }
-    const t = fmtT(a.n); ctx.font = '800 13px "Big Shoulders Display","Arial Narrow",sans-serif';
+    const t = (a.sea ? "⚓ " : "") + fmtT(a.n); ctx.font = '800 13px "Big Shoulders Display","Arial Narrow",sans-serif';
     const w = Math.max(26, ctx.measureText(t).width + 12);
     ctx.fillStyle = col(a.o); ctx.strokeStyle = a.o === ME ? "#ffd166" : "#1d1008"; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.roundRect(x - w / 2, y - 25, w, 17, 4); ctx.fill(); ctx.stroke();
@@ -1448,6 +1557,23 @@ function draw() {
       if (S.fort[i]) { ctx.font = `700 ${Math.round(fs * 0.7)}px sans-serif`; ctx.fillStyle = "#e8d8bd"; halo("▲", x - fs * 0.95, y); }
       rects.push([x - 12, y - 12, x + 12, y + 12]);
     }
+  }
+  if (FXQ.length) {
+    const t1 = performance.now();
+    for (let k = FXQ.length - 1; k >= 0; k--) {
+      const e = FXQ[k], u = (t1 - e.t0) / 1000;
+      if (u > 1.4) { FXQ.splice(k, 1); continue; }
+      const x0 = sx(e.f), y0 = sy(e.f), x1 = sx(e.t), y1 = sy(e.t), pg = Math.min(1, u / 0.5), xh = x0 + (x1 - x0) * pg, yh = y0 + (y1 - y0) * pg;
+      const c = e.w ? "#ffd166" : "#ff5a3d";
+      ctx.globalAlpha = u < 0.6 ? 1 : Math.max(0, 1 - (u - 0.6) / 0.8);
+      ctx.strokeStyle = c; ctx.fillStyle = c; ctx.lineWidth = 4; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(xh, yh); ctx.stroke();
+      const ang = Math.atan2(y1 - y0, x1 - x0);
+      ctx.beginPath(); ctx.moveTo(xh, yh); ctx.lineTo(xh - 13 * Math.cos(ang - 0.45), yh - 13 * Math.sin(ang - 0.45)); ctx.lineTo(xh - 13 * Math.cos(ang + 0.45), yh - 13 * Math.sin(ang + 0.45)); ctx.closePath(); ctx.fill();
+      if (u > 0.45) { const q = (u - 0.45) / 0.9; ctx.lineWidth = 3; ctx.globalAlpha = Math.max(0, 1 - q); ctx.beginPath(); ctx.arc(x1, y1, 8 + 40 * q, 0, 7); ctx.stroke(); if (!e.w) { ctx.beginPath(); ctx.moveTo(x1 - 9, y1 - 9); ctx.lineTo(x1 + 9, y1 + 9); ctx.moveTo(x1 + 9, y1 - 9); ctx.lineTo(x1 - 9, y1 + 9); ctx.stroke(); } }
+      ctx.globalAlpha = 1; ctx.lineCap = "butt";
+    }
+    if (FXQ.length) live = true;
   }
   /* şehirler: büyükten küçüğe, çakışmayan adlar */
   if (ST.cities) {
@@ -1505,12 +1631,199 @@ function kick() {
 }
 
 /* ---------- Arayüz ---------- */
+
+/* ---------- Ses ---------- */
+let AC = null;
+function sfx(n) {
+  if (!ST.sound) return;
+  try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); } catch (e) { return; }
+  const t = AC.currentTime;
+  const tone = (f, d, type, v, at, f2) => {
+    const o = AC.createOscillator(), g = AC.createGain(); o.type = type || "sine"; at = at || 0;
+    o.frequency.setValueAtTime(f, t + at); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + at + d);
+    g.gain.setValueAtTime(0.0001, t + at); g.gain.exponentialRampToValueAtTime(v || 0.1, t + at + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + at + d);
+    o.connect(g); g.connect(AC.destination); o.start(t + at); o.stop(t + at + d + 0.05);
+  };
+  const noise = (d, v, at) => {
+    const len = Math.floor(AC.sampleRate * d), b = AC.createBuffer(1, len, AC.sampleRate), x = b.getChannelData(0);
+    for (let i = 0; i < len; i++) x[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const s2 = AC.createBufferSource(), g = AC.createGain(); s2.buffer = b; g.gain.value = v; s2.connect(g); g.connect(AC.destination); s2.start(t + (at || 0));
+  };
+  if (n === "click") tone(660, 0.05, "square", 0.04);
+  else if (n === "buy") { tone(880, 0.08, "triangle", 0.09); tone(1320, 0.12, "triangle", 0.09, 0.07); }
+  else if (n === "turn") { tone(392, 0.12, "triangle", 0.08); tone(523, 0.18, "triangle", 0.08, 0.1); }
+  else if (n === "decl") { tone(110, 0.7, "sawtooth", 0.12, 0, 70); tone(165, 0.7, "sawtooth", 0.08, 0.25, 90); noise(0.25, 0.1, 0); }
+  else if (n === "capture") { tone(130, 0.35, "sine", 0.25, 0, 40); noise(0.22, 0.16, 0); tone(330, 0.2, "triangle", 0.06, 0.18); }
+  else if (n === "hit") { noise(0.14, 0.12, 0); tone(90, 0.16, "sine", 0.15, 0, 50); }
+  else if (n === "peace") { [523, 659, 784].forEach((f, i) => tone(f, 0.4, "sine", 0.08, i * 0.12)); }
+  else if (n === "event") { tone(220, 0.8, "sine", 0.1, 0, 180); tone(330, 0.5, "triangle", 0.05, 0.05); }
+  else if (n === "chat") tone(990, 0.07, "sine", 0.06);
+  else if (n === "err") tone(180, 0.18, "square", 0.05);
+}
+function processSound() {
+  if (sndGid !== S.gid) { sndGid = S.gid; sndNews = S.nid; sndDay = S.day; return; }
+  if (S.day !== sndDay) { sndDay = S.day; sfx("turn"); }
+  if (S.nid > sndNews) {
+    for (const n of S.news) {
+      if (n.id < sndNews) break;
+      if (!n.c.includes(ME)) continue;
+      if (n.k === "decl") sfx("decl"); else if (n.k === "peace") sfx("peace"); else if (n.k === "evt") sfx("event");
+    }
+    sndNews = S.nid;
+  }
+}
+/* ---------- Saldırı animasyonu ---------- */
+function processFx() {
+  if (fxGid !== S.gid) { fxGid = S.gid; fxSeen = S.fxn || 0; FXQ.length = 0; return; }
+  const vis = (i) => { const x = CX[i] * V.s + V.ox, y = CY[i] * V.s + V.oy; return x > -40 && x < cw + 40 && y > 50 && y < ch + 40; };
+  const fresh = [];
+  for (const e of S.fx || []) {
+    if (e.id < fxSeen) continue;
+    fxSeen = e.id + 1;
+    if (S.fog && !seen(e.f) && !seen(e.t)) continue;
+    if (!vis(e.f) && !vis(e.t)) continue;
+    fresh.push(e);
+  }
+  if (!fresh.length) return;
+  const mine = (e) => (S.owner[e.f] === ME || S.owner[e.t] === ME ? 0 : 1);
+  fresh.sort((a, b) => mine(a) - mine(b));
+  fresh.slice(0, 10).forEach((e) => FXQ.push({ ...e, t0: performance.now() }));
+  while (FXQ.length > 16) FXQ.shift();
+  sfx(fresh.some((e) => e.w) ? "capture" : "hit");
+  kick();
+}
+/* ---------- Tur süresi, sohbet, bağlantı ---------- */
+function armTimer() {
+  if (!S || !S.tmax || NET.role === "client") return;
+  if (S.day !== tDay) { tDay = S.day; TD = Date.now() + S.tmax * 1000; }
+}
+function timerTick() {
+  const el = $("tmr"); if (!el) return;
+  const parts = [];
+  if (S && S.tmax && !S.over) {
+    armTimer();
+    const left = Math.max(0, Math.ceil((TD - Date.now()) / 1000));
+    parts.push(`Süre <b>${left}</b> sn`); el.classList.toggle("warn", left <= 10);
+    if (NET.role === "host" && Date.now() > TD + 400) {
+      S.humans.filter(alive).forEach((h) => { S.ready[h] = true; });
+      const res = step(); LOG = summarize(res, 1);
+      broadcastState(null, res); render();
+      if (!S.over && ST.paper) openPaper(true);
+    }
+  }
+  if (NET.role === "client" && S && PING >= 0) parts.push(`${PING} ms`);
+  if (NET.role === "host" && S && NET.t && NET.t.peers) parts.push(`${NET.t.peers.filter((p) => p.up).length} bağlı`);
+  el.hidden = !parts.length; el.innerHTML = parts.join(" · ");
+}
+setInterval(timerTick, 500);
+setInterval(() => { if (NET.role === "client" && NET.t && S) NET.t.emit("ping", { cid: NET.cid, t0: performance.now() }); }, 4000);
+function addChat(m) {
+  if (CHAT.some((x) => x.id === m.id)) return;
+  CHAT.push(m); if (CHAT.length > 80) CHAT.shift();
+  if (!chatOpen) chatUnread++;
+  if (m.cid !== NET.cid) sfx("chat");
+  renderChat();
+}
+function renderChat() {
+  const b = $("btnChat"); if (b) b.firstChild.nodeValue = chatUnread ? `Sohbet (${chatUnread})` : "Sohbet";
+  const log = $("chatLog"); if (!log || $("chat").hidden) return;
+  log.innerHTML = CHAT.length ? CHAT.map((m) => `<div class="m${m.cid === NET.cid ? " me" : ""}"><b>${esc(m.n)}:</b> ${esc(m.t)}</div>`).join("") : '<div class="note">Henüz mesaj yok.</div>';
+  log.scrollTop = log.scrollHeight;
+}
+function toggleChat(open) {
+  chatOpen = open === undefined ? !chatOpen : open;
+  $("chat").hidden = !chatOpen; if (chatOpen) { chatUnread = 0; renderChat(); $("chatIn").focus(); }
+  renderChat();
+}
+function sendChat(text) {
+  text = String(text || "").trim().slice(0, 200); if (!text || !NET.t) return;
+  if (NET.role === "host") { const m = { id: NET.cid + ":" + Date.now() + Math.random(), cid: NET.cid, n: NET.name, t: text }; addChat(m); NET.t.emit("chatmsg", m); }
+  else if (NET.role === "client") NET.t.emit("chat", { cid: NET.cid, text });
+}
+function chatBind(t, role) {
+  if (role === "host") t.on("chat", (d) => {
+    if (!d || !d.cid || typeof d.text !== "string") return;
+    const pl = (L && L.players.find((p) => p.cid === d.cid)) || null;
+    const nm = (S && S.players && S.players[d.cid] !== undefined && S.names[S.players[d.cid]]) || (pl && pl.name) || "Oyuncu";
+    const m = { id: d.cid + ":" + Date.now() + Math.random(), cid: d.cid, n: String(nm).slice(0, 16), t: d.text.slice(0, 200) };
+    addChat(m); t.emit("chatmsg", m);
+  });
+  else t.on("chatmsg", (m) => { if (m && m.id && typeof m.t === "string") addChat({ id: String(m.id), cid: m.cid, n: String(m.n || "").slice(0, 16), t: m.t.slice(0, 200) }); });
+}
+/* ---------- İstatistik ---------- */
+function openStats() {
+  if (!S) return;
+  $("statOv").hidden = false; refreshTot();
+  const ord = [...Array(C).keys()].filter((c) => S.cnt[c] > 0).sort((a, b) => S.cnt[b] - S.cnt[a] || TOT.tr[b] - TOT.tr[a]);
+  const top = ord.slice(0, 10); if (!top.includes(ME) && alive(ME)) top.push(ME);
+  const rows = top.map((c) => `<tr class="${c === ME ? "me" : ""}"><td><i class="dot" style="background:${col(c)};width:10px;height:10px;margin-right:6px;display:inline-block;border-radius:50%"></i>${esc(CN[c])}${isHuman(c) ? " ★" : ""}</td><td class="n">${S.cnt[c]}</td><td class="n">${c === ME || !S.fog ? fmtT(TOT.tr[c]) : "?"}</td><td class="n">${fmtPop(TOT.pop[c])}</td><td class="n">${c === ME || !S.fog ? Math.round(S.gold[c]) : "?"}</td></tr>`).join("");
+  $("statCard").innerHTML = `<div class="cap">İstatistik · ${S.day}. gün</div><div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start">
+    <div><div class="cap">Dünya sıralaması (eyalet)</div><table class="tbl"><thead><tr><th>Ülke</th><th class="n">Eyalet</th><th class="n">Asker</th><th class="n">Nüfus</th><th class="n">Altın</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div><div class="cap">Eyalet sayısı, gün gün</div><canvas id="statCv" style="width:100%;height:270px;display:block;background:#211409;border:1px solid var(--line);border-radius:6px"></canvas><div class="note" id="statNote"></div></div></div>
+    <button id="statClose" class="pri" type="button" style="margin-top:12px">Kapat<small>Esc</small></button>`;
+  $("statClose").onclick = closeStats; drawStatChart();
+}
+function closeStats() { $("statOv").hidden = true; render(); }
+function drawStatChart() {
+  const cvs = $("statCv"); if (!cvs) return;
+  const r = cvs.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2);
+  cvs.width = Math.round(r.width * d); cvs.height = Math.round(r.height * d);
+  const g = cvs.getContext("2d"); g.scale(d, d);
+  const W = r.width, H = r.height, L0 = 38, R0 = 96, T0 = 12, B0 = 24, h = S.hist || [];
+  if (h.length < 2) { g.fillStyle = "#c9b79c"; g.font = "13px Archivo,sans-serif"; g.fillText("Birkaç tur oynayınca çizgiler belirir.", 14, H / 2); return; }
+  const trk = S.trk || [];
+  let mx = 1; h.forEach((e) => e.v.forEach((v) => { if (v[0] > mx) mx = v[0]; }));
+  const nice = (m) => { const p = Math.pow(10, Math.floor(Math.log10(m))), f = m / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; };
+  mx = nice(mx);
+  const x0 = h[0].d, x1 = h[h.length - 1].d, X = (dd) => L0 + (W - L0 - R0) * (x1 === x0 ? 0 : (dd - x0) / (x1 - x0)), Y = (v) => T0 + (H - T0 - B0) * (1 - v / mx);
+  g.font = "11px Archivo,sans-serif"; g.fillStyle = "#c9b79c"; g.strokeStyle = "rgba(120,90,60,.35)"; g.lineWidth = 1;
+  for (let k = 0; k <= 4; k++) { const v = mx * k / 4, y = Y(v); g.beginPath(); g.moveTo(L0, y); g.lineTo(W - R0, y); g.stroke(); g.textAlign = "right"; g.fillText(String(Math.round(v)), L0 - 6, y + 4); }
+  g.textAlign = "center"; g.fillText(String(x0), X(x0), H - 8); g.fillText(String(x1), X(x1), H - 8);
+  const ends = [];
+  trk.forEach((c, ci) => {
+    g.beginPath(); h.forEach((e, k) => { const x = X(e.d), y = Y(e.v[ci][0]); if (k) g.lineTo(x, y); else g.moveTo(x, y); });
+    g.strokeStyle = col(c); g.lineWidth = c === ME ? 3.5 : 2; g.stroke();
+    ends.push({ c, y: Y(h[h.length - 1].v[ci][0]) });
+  });
+  ends.sort((a, b) => a.y - b.y); let last = -99;
+  g.textAlign = "left"; g.font = "600 11px Archivo,sans-serif";
+  ends.forEach((e) => { const y = Math.max(e.y, last + 12); last = y; g.fillStyle = col(e.c); g.fillText(CN[e.c].slice(0, 13), W - R0 + 6, y + 4); });
+  $("statNote").textContent = "Çizgiler: sen, diğer oyuncular ve oyun başında en büyük 8 ülke.";
+}
+/* ---------- Öğretici ---------- */
+const TUT_KEY = "kizilsinir.ogretici.1";
+const TUT = [
+  ["Amaç", "Dünyadaki eyaletlerin dörtte birini (vasallar dahil) ele geçir. Oyun turlarla oynanır: istediğin kadar hamle yap, sonra <b>Boşluk</b> ile turu bitir. Her tur bir gazete tüm olayları yazar."],
+  ["Harita", "<b>Tekerlek</b> yakınlaştırır, <b>sürükleyerek</b> kaydırırsın. Bir eyalete tıklayınca sağda kartı açılır. Yakınlaştıkça şehir adları ve asker sayıları görünür."],
+  ["Asker toplamak", "Kendi eyaletini seç. Altındaki <b>yatay kaydırıcıyla</b> kaç asker alacağını ayarla ve <b>Satın al</b>'a bas. Her eyaletin asker havuzu, nüfusuna göre dolar. Altın tur başına gelir."],
+  ["Asker göndermek", "Eyaleti seçip <b>komşu eyalete</b> tıkla: kaydırıcıdaki kadar asker hemen gider. Uzaktaki hedefler için <b>Ordu gönder</b> (karadan, turda 2 eyalet) ya da kıyıdaysan <b>Çıkarma</b> (gemiyle) kullan."],
+  ["Savaş ve diplomasi", "Başka bir ülkenin eyaletine tıkla, kartındaki <b>Savaş ilan et</b>'e bas. Birlikler 2 tur seferber olur, sonra saldırabilirsin. <b>D</b> ile barış, saldırmazlık, ittifak ve vasallık kurarsın."],
+  ["Gelişim ve olaylar", "<b>E</b> ile nüfus, ekonomi ve teknolojiyi geliştir. İsyan, kıtlık, salgın gibi olaylar çıkabilir. <b>I</b> ile istatistikleri, <b>F</b> ile tam ekranı aç. Çevrim içi odada sohbet için <b>Enter</b>."]
+];
+let tutI = 0;
+function showTutorial(force) {
+  if (!force && loadJ(TUT_KEY, false)) return;
+  tutI = 0; $("tutOv").hidden = false; renderTut();
+}
+function renderTut() {
+  const [t, x] = TUT[tutI], last = tutI === TUT.length - 1;
+  $("tutCard").innerHTML = `<div class="cap">Nasıl oynanır · ${tutI + 1} / ${TUT.length}</div><h3>${t}</h3><div class="tut-step">${x}</div>
+    <div class="tut-dots">${TUT.map((_, i) => `<i class="${i === tutI ? "on" : ""}"></i>`).join("")}</div>
+    <div class="grid2"><button id="tutPrev" type="button"${tutI ? "" : " disabled"}>Geri</button><button id="tutNext" class="pri" type="button">${last ? "Başla" : "İleri"}</button></div>
+    <button id="tutSkip" type="button" style="margin-top:8px;width:100%">${last ? "Bir daha gösterme" : "Geç"}</button>`;
+  $("tutPrev").onclick = () => { tutI--; renderTut(); };
+  $("tutNext").onclick = () => { if (last) closeTut(false); else { tutI++; renderTut(); } };
+  $("tutSkip").onclick = () => closeTut(true);
+}
+function closeTut(never) { $("tutOv").hidden = true; if (never || tutI === TUT.length - 1) saveJ(TUT_KEY, true); }
+
 function render() {
   if (!S) return;
-  refreshTot(); computeVis();
+  refreshTot(); computeVis(); processFx(); processSound();
   { let h = S.fog ? 7 : 3; for (let i = 0; i < N; i++) h = (h * 31 + S.owner[i] + 1) | 0; const t = Object.keys(S.war).join() + "|" + Object.keys(S.ally).join() + "|" + JSON.stringify(S.vassal) + "|" + ME;
     for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0;
     if (h !== lastSig) { lastSig = h; bordDirty = true; } }
+  $("btnChat").hidden = NET.role === "solo"; if (NET.role === "solo" && chatOpen) toggleChat(false);
   const me = ME, dead = !alive(me);
   const unseen = Math.max(0, S.news.length - newsSeen);
   $("chip").innerHTML = `<i style="background:${col(me)}"></i><span>${CN[me]}<small>${fmtPop(TOT.pop[me])} nüfus${S.humans.length > 1 ? " · " + esc(S.names[me] || "Oyuncu") : ""}</small></span>`;
@@ -1558,7 +1871,7 @@ function segBind(id, get, set) {
     [...$(id).children].forEach((x) => x.setAttribute("aria-pressed", String(+x.dataset.d === get())));
   };
 }
-const SETS = [["paper", "Her turda gazete göster", "Tur bitince o turun tüm olayları bir gazetede açılır."], ["lines", "Eyalet sınır çizgileri", "Eyaletler arası ince çizgiler."], ["cities", "Şehir adları", "Yakınlaştıkça büyükten küçüğe şehir adları ve noktaları."], ["troops", "Asker sayıları", "Eyaletlerin üzerindeki sayılar."], ["names", "Ülke adları", "Uzaktan bakınca ülke adları."]];
+const SETS = [["paper", "Her turda gazete göster", "Tur bitince o turun tüm olayları bir gazetede açılır."], ["lines", "Eyalet sınır çizgileri", "Eyaletler arası ince çizgiler."], ["cities", "Şehir adları", "Yakınlaştıkça büyükten küçüğe şehir adları ve noktaları."], ["troops", "Asker sayıları", "Eyaletlerin üzerindeki sayılar."], ["names", "Ülke adları", "Uzaktan bakınca ülke adları."], ["sound", "Ses efektleri", "Savaş, fetih, barış ve tur sesleri."]];
 const SWATCH = ["#e5603f", "#f0b24a", "#9fd48a", "#4fb3bf", "#6f8fe0", "#b57edc", "#e57aa8", "#c9b79c"];
 function showIntro(page) {
   page = page || "menu";
@@ -1578,12 +1891,14 @@ function showIntro(page) {
         <button id="mStart" class="pri" type="button" style="min-height:60px">Başla</button>
         <button id="mAcc" type="button">${ACC ? `<i class="dot" style="background:${ACC.color};margin-right:6px"></i>${esc(ACC.name)}<small>hesabım</small>` : "Hesap aç"}</button>
         <button id="mSet" type="button">Ayarlar</button>
+        <button id="mHelp" type="button">Nasıl oynanır<kbd>?</kbd></button>
         <button id="mFs" type="button">Tam ekran<kbd>F</kbd></button>
       </div>`;
     $("mStart").onclick = () => showIntro("mode");
     $("mAcc").onclick = () => showIntro("account");
     $("mSet").onclick = () => showIntro("settings");
     $("mFs").onclick = () => toggleFs();
+    $("mHelp").onclick = () => showTutorial(true);
     if ($("contBtn")) $("contBtn").onclick = () => {
       S = sv.S; ME = sv.ME; sel = -1; peek = -1; NET.role = "solo"; newsSeen = S.news.length; LOG = "Kayıtlı oyun yüklendi."; bordDirty = true; TOT = null;
       $("overlay").hidden = true; resize(); goHome(); render();
@@ -1677,7 +1992,7 @@ function startSolo() {
   newGame(selectedDiff, [selectedCty], fogOn, selectedLimit);
   ME = selectedCty; NET.role = "solo";
   S.names[ME] = (ACC && ACC.name) || "Sen";
-  $("overlay").hidden = true; resize(); goHome(); saveGame(); render();
+  $("overlay").hidden = true; resize(); goHome(); saveGame(); render(); showTutorial(false);
 }
 function showEnd() {
   const win = S.winner === ME;
@@ -1783,7 +2098,7 @@ function p2pHub() {
       dc.onclose = gone; pc.onconnectionstatechange = () => { if (["failed", "closed", "disconnected"].includes(pc.connectionState)) gone(); };
       peers.push(peer);
       await pc.setLocalDescription(await pc.createOffer()); await iceDone(pc);
-      return { code: await packCode({ s: pc.localDescription.sdp, t: "offer" }), peer,
+      return { code: await packCode({ s: pc.localDescription.sdp, t: "offer" }), peer, srflx: /typ srflx/.test(pc.localDescription.sdp),
         async accept(ans) { const o = await unpackCode(ans); if (o.t !== "answer") throw new Error("kod"); await pc.setRemoteDescription({ type: "answer", sdp: o.s }); } };
     }
   };
@@ -1803,7 +2118,7 @@ async function p2pAnswer(inviteTxt) {
   await pc.setRemoteDescription({ type: "offer", sdp: o.s });
   await pc.setLocalDescription(await pc.createAnswer()); await iceDone(pc);
   const t = { kind: "p2p", emit: (tt, d) => send({ t: tt, d }), on: (tt, f) => { (hs[tt] ||= []).push(f); }, leave: () => { try { pc.close(); } catch (e) { /* yok */ } } };
-  return { code: await packCode({ s: pc.localDescription.sdp, t: "answer" }), t, open };
+  return { code: await packCode({ s: pc.localDescription.sdp, t: "answer" }), t, open, srflx: /typ srflx/.test(pc.localDescription.sdp) };
 }
 function closeNet(quiet) {
   if (NET.t) { try { if (!quiet) NET.t.emit("bye", { cid: NET.cid }); NET.t.leave(); } catch (e) { /* yok */ } }
@@ -1818,10 +2133,11 @@ function wireClient() {
     if (NET.role !== "client" || !d || !d.S) return;
     const first = !S;
     S = d.S;
+    if (S.tmax) { TD = Date.now() + (S.tl || 0) * 1000; tDay = S.day; }
     if (first) {
       ME = S.players[NET.cid];
       if (ME === undefined) { netMsg("Oyun başlamış, bu odaya katılamazsın.", true); S = null; return; }
-      newsSeen = S.news.length; sel = -1; peek = -1; NET.started = true; $("overlay").hidden = true; resize(); goHome(); LOG = "Oyun başladı. Kendi eyaletine tıkla.";
+      newsSeen = S.news.length; sel = -1; peek = -1; NET.started = true; $("overlay").hidden = true; resize(); goHome(); LOG = "Oyun başladı. Kendi eyaletine tıkla."; setTimeout(() => showTutorial(false), 300);
     }
     if (d.reply && d.reply.cid === NET.cid) LOG = d.reply.msg || LOG;
     else if (d.res) LOG = summarize(d.res, 1);
@@ -1840,7 +2156,7 @@ async function hostRoom(forceP2P) {
   if (!t) { netMsg(NO_ROOM, true); return; }
   closeNet(true);
   NET.t = t; NET.role = "host"; NET.cid = mkCid(); NET.code = code;
-  L = { code, diff: selectedDiff, fog: false, limit: selectedLimit, started: false, players: [{ cid: NET.cid, name: NET.name, cty: -1 }] };
+  L = { code, diff: selectedDiff, fog: false, limit: selectedLimit, timer: 0, started: false, players: [{ cid: NET.cid, name: NET.name, cty: -1 }] };
   t.on("hello", (d) => {
     if (!L || L.started || !d || !d.cid) return;
     if (!L.players.some((p) => p.cid === d.cid)) {
@@ -1857,6 +2173,8 @@ async function hostRoom(forceP2P) {
   });
   t.on("bye", (d) => { if (L && !L.started && d) { L.players = L.players.filter((p) => p.cid !== d.cid || p.cid === NET.cid); t.emit("lobby", L); lobbyParts(); } });
   t.on("cmd", (d) => { if (L && L.started && d) hostApply(d.cid, d.c); });
+  t.on("ping", (d) => { if (d && d.cid) t.emit("pong", { cid: d.cid, t0: d.t0 }); });
+  chatBind(t, "host"); CHAT = []; chatUnread = 0;
   showLobby();
   if (t.kind === "p2p") p2pPanel(t);
 }
@@ -1871,7 +2189,8 @@ function p2pPanel(hub) {
     row.innerHTML = '<div class="note">Davet kodu hazırlanıyor...</div>'; list.prepend(row);
     try {
       const inv = await hub.invite();
-      row.innerHTML = `<div class="cap">1) Bu kodu arkadaşına gönder</div><textarea readonly rows="3" style="width:100%">${inv.code}</textarea><button type="button" class="cpy">Kodu kopyala</button>
+      const warn = inv.srflx ? "" : '<div class="note err">Dış ağ adresin bulunamadı (internet ya da STUN engelli olabilir). Arkadaşın başka bir ağdaysa bağlantı kurulamayabilir.</div>';
+      row.innerHTML = `${warn}<div class="cap">1) Bu kodu arkadaşına gönder</div><textarea readonly rows="3" style="width:100%">${inv.code}</textarea><button type="button" class="cpy">Kodu kopyala</button>
         <div class="cap" style="margin-top:8px">2) Arkadaşından gelen cevap kodunu yapıştır</div><textarea class="ans" rows="3" style="width:100%" placeholder="Cevap kodu"></textarea><button type="button" class="con pri">Bağlan</button><div class="note st"></div>`;
       row.querySelector(".cpy").onclick = () => { try { navigator.clipboard.writeText(inv.code); row.querySelector(".st").textContent = "Kopyalandı."; } catch (e) { row.querySelector("textarea").select(); } };
       row.querySelector(".con").onclick = async () => {
@@ -1911,7 +2230,7 @@ function showP2PJoin() {
     let r;
     try { r = await p2pAnswer($("invTxt").value); } catch (e) { netMsg("Davet kodu geçersiz.", true); $("ansBtn").disabled = false; return; }
     netMsg("");
-    $("ansOut").innerHTML = `<div class="cap">2) Bu cevap kodunu oda sahibine gönder</div><textarea readonly rows="4" style="width:100%">${r.code}</textarea><button type="button" id="cpyAns">Kodu kopyala</button><div class="note">Oda sahibi kodu yapıştırıp Bağlan deyince burası otomatik ilerler.</div>`;
+    $("ansOut").innerHTML = `<div class="cap">2) Bu cevap kodunu oda sahibine gönder</div><textarea readonly rows="4" style="width:100%">${r.code}</textarea><button type="button" id="cpyAns">Kodu kopyala</button><div class="note">Oda sahibi kodu yapıştırıp Bağlan deyince burası otomatik ilerler.</div>${r.srflx ? "" : '<div class="note err">Dış ağ adresin bulunamadı (internet ya da STUN engelli olabilir). Oda sahibi başka bir ağdaysa bağlantı kurulamayabilir.</div>'}`;
     $("cpyAns").onclick = () => { try { navigator.clipboard.writeText(r.code); } catch (e) { $("ansOut").querySelector("textarea").select(); } };
     const ok = await Promise.race([r.open, new Promise((x) => setTimeout(() => x(false), 180000))]);
     if (!ok) { netMsg("Bağlantı kurulamadı. Yeniden dene.", true); $("ansBtn").disabled = false; return; }
@@ -1921,7 +2240,8 @@ function showP2PJoin() {
 function joinWith(t, code) {
   closeNet(true);
   NET.t = t; NET.role = "client"; NET.cid = mkCid(); NET.code = code; L = null;
-  wireClient();
+  wireClient(); chatBind(t, "client"); CHAT = []; chatUnread = 0; PING = -1;
+  t.on("pong", (d) => { if (d && d.cid === NET.cid) PING = Math.round(performance.now() - d.t0); });
   t.on("lobby", (d) => {
     if (S || !d || !d.players) return;
     if (d.full === NET.cid) { netMsg("Oda dolu (en fazla 6 oyuncu).", true); return; }
@@ -1956,7 +2276,8 @@ function showLobby() {
       <div><div class="cap">Oyuncular (en fazla 6)</div><div id="plist"></div>
         ${host ? `<div class="cap" style="margin-top:12px">Zorluk</div><div class="seg" id="seg">${DIFFS.map((d, k) => `<button type="button" data-d="${k}" aria-pressed="${k === L.diff}">${d}</button>`).join("")}</div>
         <div class="cap" style="margin-top:12px">Tur sınırı</div><div class="seg" id="limSeg">${LIMITS.map((d, k) => `<button type="button" data-d="${k}" aria-pressed="${k === L.limit}">${d ? d : "Yok"}</button>`).join("")}</div>
-        <div class="cap" style="margin-top:12px">Savaş sisi</div><div class="seg" id="fogSeg"><button type="button" data-d="0" aria-pressed="${!L.fog}">Kapalı</button><button type="button" data-d="1" aria-pressed="${L.fog}">Açık</button></div>` : ""}
+        <div class="cap" style="margin-top:12px">Savaş sisi</div><div class="seg" id="fogSeg"><button type="button" data-d="0" aria-pressed="${!L.fog}">Kapalı</button><button type="button" data-d="1" aria-pressed="${L.fog}">Açık</button></div>
+        <div class="cap" style="margin-top:12px">Tur süresi (sn)</div><div class="seg" id="timerSeg">${TIMERS.map((d, k) => `<button type="button" data-d="${k}" aria-pressed="${k === (L.timer || 0)}">${d ? d : "Yok"}</button>`).join("")}</div>` : ""}
       </div>
       <div id="lobbyBox"><div class="cap">Ülken</div><input id="ctySearch" type="search" placeholder="Ülke ara" autocomplete="off" style="margin-bottom:6px"><div id="ctyList">${ctyButtons("", lobbyTaken())}</div></div>
     </div>
@@ -1970,14 +2291,16 @@ function showLobby() {
     segBind("seg", () => L.diff, (v) => { L.diff = v; NET.t.emit("lobby", L); });
     segBind("fogSeg", () => (L.fog ? 1 : 0), (v) => { L.fog = !!v; NET.t.emit("lobby", L); });
     segBind("limSeg", () => L.limit, (v) => { L.limit = v; NET.t.emit("lobby", L); });
+    segBind("timerSeg", () => L.timer || 0, (v) => { L.timer = v; NET.t.emit("lobby", L); });
     $("startBtn").onclick = () => {
       if (!L.players.every((p) => p.cty >= 0)) return;
       L.started = true;
       newGame(L.diff, L.players.map((p) => p.cty), L.fog, L.limit);
+      S.tmax = TIMERS[L.timer || 0]; tDay = -1;
       L.players.forEach((p) => { S.players[p.cid] = p.cty; S.names[p.cty] = p.name; });
       ME = S.players[NET.cid]; NET.started = true;
       $("overlay").hidden = true; resize(); goHome(); LOG = "Oyun başladı. Kendi eyaletine tıkla.";
-      broadcastState(null, null); render();
+      broadcastState(null, null); render(); showTutorial(false);
     };
   }
   $("leaveBtn").onclick = () => { closeNet(false); showIntro("online"); };

@@ -24,5 +24,9 @@ KIZIL SINIR - tarayıcıda oynama
    İnternetten oynamak için bu bilgisayarın 8080 portunu dışarı açman gerekir
    (örneğin cloudflared ya da ngrok ile).
 
-Kısayollar: Boşluk turu bitirir, D diplomasi, G gazete, E gelişim, B asker al,
-O ordu gönder, Esc seçimi bırakır.
+Kısayollar: Boşluk turu bitirir, D diplomasi, G gazete, E gelişim, I istatistik, B asker al,
+O ordu gönder, N çıkarma (gemiyle), F tam ekran, ? nasıl oynanır, Enter çevrim içi sohbet,
+Esc seçimi bırakır.
+
+Çevrim içi odada oda sahibi lobide "Tur süresi" seçebilir (30/60/90 sn). Süre dolunca
+hazır olmayan oyuncular otomatik hazır sayılır ve tur ilerler. Üst çubukta süre ve ping görünür.
