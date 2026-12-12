@@ -89,6 +89,8 @@ button.good:hover:not(:disabled){background:#3c5e32!important}
 #tip{position:absolute;pointer-events:none;background:rgba(24,15,9,.95);border:1px solid var(--line);border-radius:6px;padding:6px 9px;font-size:12px;line-height:1.35;white-space:nowrap;z-index:4}
 #tip b{color:var(--gold)}
 #tip[hidden]{display:none}
+.eqrow{display:grid;grid-template-columns:26px 1fr auto auto;gap:6px;align-items:center;margin:4px 0}.eqi svg{width:22px;height:22px;fill:var(--ink);display:block}.eqn em{font-style:normal;color:var(--gold);margin-left:4px}.eqb{min-height:30px!important;padding:2px 9px!important;font-size:12px!important}.eqn2{font-size:11px;color:var(--muted);padding:0 8px}
+.av{display:inline-grid;place-items:center;border-radius:50%;overflow:hidden;color:#1b1009;font-weight:800;vertical-align:middle;flex:none}.av img{width:100%;height:100%;object-fit:cover}
 #tmr{font-size:13px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums;margin-right:6px}#tmr[hidden],#chat[hidden],#topbtn button[hidden]{display:none}
 #tmr b{color:var(--ink);font-size:16px}#tmr.warn b{color:var(--danger)}
 #chat{position:absolute;left:12px;bottom:12px;width:340px;z-index:6;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px;display:grid;gap:6px;box-shadow:0 6px 20px rgba(0,0,0,.5)}
@@ -104,7 +106,7 @@ button.good:hover:not(:disabled){background:#3c5e32!important}
 .card p{margin:0;line-height:1.5}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
 .seg button[aria-pressed="true"]{background:var(--ink);color:#2a1c13;border-color:var(--ink)}
-input[type=search],input[type=text]{width:100%;font:400 15px var(--body);color:var(--ink);background:#211409;border:1px solid var(--line);border-radius:6px;padding:10px;min-height:42px}
+input[type=search],input[type=text],input[type=password]{width:100%;font:400 15px var(--body);color:var(--ink);background:#211409;border:1px solid var(--line);border-radius:6px;padding:10px;min-height:42px}
 textarea{font:400 12px ui-monospace,Consolas,monospace;color:var(--ink);background:#211409;border:1px solid var(--line);border-radius:6px;padding:8px;resize:vertical;word-break:break-all;margin:4px 0}
 #ctyList{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;max-height:36vh;overflow-y:auto;padding:2px;border:1px solid var(--line);border-radius:6px}
 .cty{display:flex;align-items:center;gap:7px;text-align:left;font-weight:600;font-size:13px;min-height:42px;padding:6px 8px}
@@ -292,7 +294,7 @@ const DIFFS = ["Kolay", "Normal", "Zor"], LIMITS = [0, 60, 120, 200];
 const AI_INCOME = [0.8, 1, 1.25];
 const AI_THRESH = [1.7, 1.3, 1.1];
 const WAR_BASE = [0.012, 0.022, 0.04];
-const BUY_COST = 1, FORT_COST = 100, MAXT = 50000, GIFT = 20, ARMY_SPEED = 2, START_TROOPS = 1000, NAVY_RANGE = 60, NAVY_SPEED = 30, TIMERS = [0, 30, 60, 90];
+const BUY_PER = 10, FORT_COST = 100, MAXT = 300000, GIFT = 20, ARMY_SPEED = 2, START_TROOPS = 500, TANK_PW = 450, TANK_DEF = 250, NAVY_RANGE = 60, NAVY_SPEED = 30, TIMERS = [0, 30, 60, 90];
 const SAVE_KEY = "kizilsinir.kayit.4", ACC_KEY = "kizilsinir.hesap.1", SET_KEY = "kizilsinir.ayar.1";
 const DEVMAX = 10;
 const MOCK = typeof location !== "undefined" && /[?&]mock\b/.test(location.search);
@@ -305,6 +307,14 @@ let selectedDiff = 1, selectedLimit = 0, selectedCty = CN.indexOf("Türkiye"), f
 let L = null;                 // oda ön salonu
 const flash = new Map();
 const FXQ = [];
+const EQSVG = [
+  '<svg viewBox="0 0 24 24"><rect x="3" y="13" width="18" height="6" rx="3"/><rect x="7" y="8" width="9" height="5" rx="1"/><rect x="15" y="9.4" width="8" height="2"/></svg>',
+  '<svg viewBox="0 0 24 24"><path d="M23 12 7 5l2.6 7L7 19z"/><path d="M4 8 2 12l2 4 2-4z"/></svg>',
+  '<svg viewBox="0 0 24 24"><path d="M2 14h20l-3 5H5z"/><rect x="7" y="9" width="10" height="5"/><rect x="10" y="5" width="2.5" height="4"/><rect x="14" y="10.5" width="9" height="1.6"/></svg>',
+  '<svg viewBox="0 0 24 24"><path d="M12 1l3.4 6v10l2.6 4h-4.6L12 19.5 10.6 21H6l2.6-4V7z"/></svg>',
+  '<svg viewBox="0 0 24 24"><path d="M12 12 7.5 4.2A9 9 0 0 1 16.5 4.2Z M12 12 21 12A9 9 0 0 1 16.5 19.8Z M12 12 7.5 19.8A9 9 0 0 1 3 12Z"/><circle cx="12" cy="12" r="1.8"/></svg>'
+];
+let strikeMode = -1;
 let fxGid = null, fxSeen = 0, sndGid = null, sndNews = 0, sndDay = 0, navyMode = false, TD = 0, tDay = -1, PING = -1, CHAT = [], chatUnread = 0, chatOpen = false;
 const V = { s: 1, ox: 0, oy: 0 };
 let cw = 300, ch = 300, dpr = 1;
@@ -319,7 +329,40 @@ const loadJ = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || "nu
 const saveJ = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* yok */ } };
 let ACC = loadJ(ACC_KEY, null);
 const ST = Object.assign({ paper: true, lines: true, cities: true, troops: true, names: true, sound: true }, loadJ(SET_KEY, {}));
-const NET = { role: "solo", t: null, cid: null, code: "", name: (ACC && ACC.name) || "Oyuncu" };
+let ACC_OK = false, GUEST = false;
+const accOn = () => !!ACC && (!ACC.h || ACC_OK);
+const NET = { role: "solo", t: null, cid: null, code: "", name: (ACC && !ACC.h && ACC.name) || "Oyuncu" };
+/* Şifre özeti: saf JS SHA-256 (http üzerinden de çalışsın diye crypto.subtle kullanılmaz) */
+const SHA_K = (() => { const k = [], isP = (n) => { for (let i = 2; i * i <= n; i++) if (n % i === 0) return false; return true; }; for (let n = 2; k.length < 64; n++) if (isP(n)) k.push((Math.cbrt(n) % 1) * 4294967296 | 0); return k; })();
+function sha256(str) {
+  const b = unescape(encodeURIComponent(str)), l = b.length, w = [];
+  for (let i = 0; i < l; i++) w[i >> 2] |= b.charCodeAt(i) << (24 - (i % 4) * 8);
+  w[l >> 2] |= 0x80 << (24 - (l % 4) * 8); w[(((l + 8) >> 6) << 4) + 15] = l * 8;
+  let H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+  for (let o = 0; o < w.length; o += 16) {
+    const x = new Array(64); let [a, b2, c, d, e, f, g, h] = H;
+    for (let t = 0; t < 64; t++) {
+      if (t < 16) x[t] = w[o + t] | 0; else { const g0 = x[t - 15], g1 = x[t - 2]; x[t] = (((g1 >>> 17 | g1 << 15) ^ (g1 >>> 19 | g1 << 13) ^ (g1 >>> 10)) + x[t - 7] + ((g0 >>> 7 | g0 << 25) ^ (g0 >>> 18 | g0 << 14) ^ (g0 >>> 3)) + x[t - 16]) | 0; }
+      const t1 = (h + ((e >>> 6 | e << 26) ^ (e >>> 11 | e << 21) ^ (e >>> 25 | e << 7)) + ((e & f) ^ (~e & g)) + SHA_K[t] + x[t]) | 0, t2 = (((a >>> 2 | a << 30) ^ (a >>> 13 | a << 19) ^ (a >>> 22 | a << 10)) + ((a & b2) ^ (a & c) ^ (b2 & c))) | 0;
+      h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b2; b2 = a; a = (t1 + t2) | 0;
+    }
+    H = [(H[0] + a) | 0, (H[1] + b2) | 0, (H[2] + c) | 0, (H[3] + d) | 0, (H[4] + e) | 0, (H[5] + f) | 0, (H[6] + g) | 0, (H[7] + h) | 0];
+  }
+  return H.map((v) => (v >>> 0).toString(16).padStart(8, "0")).join("");
+}
+function pwHash(pw, salt) { let h = sha256(salt + "|" + pw); for (let i = 0; i < 3000; i++) h = sha256(h + salt + pw); return h; }
+const AVSYM = ["★", "☾", "☀", "♛", "⚔", "♜", "⚓", "✈", "♞", "☠", "⚡", "❖"];
+function avHtml(av, color, size) {
+  size = size || 28; const st = `width:${size}px;height:${size}px;border-radius:50%;border:2px solid #fff3d6;flex:none;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;vertical-align:middle;`;
+  if (av && av.t === "img" && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(av.v) && av.v.length < 30000) return `<span class="av" style="${st}background:#222 url(${av.v}) center/cover"></span>`;
+  if (av && av.t === "sym" && AVSYM.includes(av.v)) return `<span class="av" style="${st}background:${/^#[0-9a-f]{6}$/i.test(color) ? color : "#c9b79c"};color:#1b1009;font-size:${Math.round(size * 0.58)}px;line-height:1">${av.v}</span>`;
+  return `<span class="av" style="${st}background:${/^#[0-9a-f]{6}$/i.test(color) ? color : "#c9b79c"}"></span>`;
+}
+function readPhoto(file, cb) {
+  const r = new FileReader();
+  r.onload = () => { const im = new Image(); im.onload = () => { const z = 80, c = document.createElement("canvas"); c.width = c.height = z; const g = c.getContext("2d"), m = Math.min(im.width, im.height); g.drawImage(im, (im.width - m) / 2, (im.height - m) / 2, m, m, 0, 0, z, z); cb(c.toDataURL("image/jpeg", 0.8)); }; im.onerror = () => cb(null); im.src = r.result; };
+  r.onerror = () => cb(null); r.readAsDataURL(file);
+}
 
 /* ---------- Kurulum ---------- */
 function newGame(diff, humans, fog, limit) {
@@ -328,19 +371,12 @@ function newGame(diff, humans, fog, limit) {
     owner: OWN0.slice(), troops: new Array(N).fill(0), fort: new Array(N).fill(false), used: new Array(N).fill(false),
     cnt: new Array(C).fill(0), cap: MAP.cap.slice(), gold: new Array(C).fill(30),
     war: {}, wdec: {}, truce: {}, pact: {}, ally: {}, vassal: {}, rel: {}, offers: {}, ready: {}, prop: {}, news: [], nid: 0, turnFrom: 0, paperFrom: 0, players: {}, names: {}, ev: "",
-    eco: new Array(C).fill(0), tech: new Array(C).fill(0), pol: new Array(C).fill(0), pm: new Array(N).fill(0), armies: [], aid: 0, fx: [], fxn: 0, gid: Math.random().toString(36).slice(2, 9), tmax: 0, hist: [], trk: []
+    eco: new Array(C).fill(0), tech: new Array(C).fill(0), pol: new Array(C).fill(0), pm: new Array(N).fill(0), armies: [], aid: 0, eq: {}, eu: {}, nk: {}, fx: [], fxn: 0, gid: Math.random().toString(36).slice(2, 9), tmax: 0, hist: [], trk: []
   };
   for (let p = 0; p < N; p++) S.cnt[OWN0[p]]++;
-  /* her ülke 1000 askerle başlar: başkent %25, kalanı eyaletlere nüfus payına göre */
-  for (let c = 0; c < C; c++) {
-    const ps = PBYC[c], cp = S.cap[c];
-    if (ps.length === 1) { S.troops[ps[0]] = START_TROOPS; continue; }
-    const rest = ps.filter((p) => p !== cp), sw = rest.reduce((t, p) => t + MAP.pw[p] + 1, 0);
-    S.troops[cp] = Math.round(START_TROOPS * 0.25);
-    rest.forEach((p) => { S.troops[p] = Math.max(5, Math.round(START_TROOPS * 0.75 * (MAP.pw[p] + 1) / sw)); });
-    S.troops[cp] += START_TROOPS - ps.reduce((t, p) => t + S.troops[p], 0);
-  }
-  humans.forEach((h) => { S.gold[h] = 200; });
+  /* her eyalet 500 askerle başlar */
+  S.troops.fill(START_TROOPS);
+  humans.forEach((h) => { S.gold[h] = 400; });
   refreshTot();
   for (let i = 0; i < N; i++) S.pm[i] = Math.round(pmCap(i) * 0.7);
   const cp = []; MAP.land.forEach(([a, b]) => { if (OWN0[a] !== OWN0[b]) cp.push([OWN0[a], OWN0[b]]); });
@@ -360,7 +396,18 @@ function recordHist() {
   S.hist.push({ d: S.day, v: S.trk.map((c) => [S.cnt[c], TOT ? TOT.tr[c] : 0, Math.round(S.gold[c])]) });
   if (S.hist.length > 400) S.hist.shift();
 }
-function fxPush(f, t, w) { if (f === undefined || f < 0) return; S.fx.push({ id: S.fxn++, f, t, w: w ? 1 : 0 }); if (S.fx.length > 40) S.fx.shift(); }
+function fxPush(f, t, w, k, n) { if (f === undefined || f < 0) return; S.fx.push({ id: S.fxn++, f, t, w: w ? 1 : 0, k: k || "", n: n || 0 }); if (S.fx.length > 40) S.fx.shift(); }
+const EQ = [
+  { k: "tank", n: "Tank", cost: 50, tip: "Birliklerle birlikte gider: saldırıda 450, savunmada 250 asker gücü" },
+  { k: "jet", n: "Savaş uçağı", cost: 60, range: 70, dmg: 500, loss: 0.12, tip: "Menzil 70, uçak başına 500 asker vurur, %12 kayıp, tekrar kullanılır" },
+  { k: "ship", n: "Savaş gemisi", cost: 80, range: 60, dmg: 650, loss: 0.08, coast: true, tip: "Kıyıdan kıyıya, menzil 60, gemi başına 650 asker vurur, %8 kayıp" },
+  { k: "missile", n: "Füze", cost: 90, range: 110, dmg: 800, loss: 1, tip: "Menzil 110, füze başına 800 asker vurur, kullanılınca biter" },
+  { k: "nuke", n: "Nükleer bomba", cost: 900, range: 170, loss: 1, tip: "Menzil 170, hedefte askerin %97'sini yok eder, tüm dünya seni düşman bilir" }
+];
+const eqGet = (i, k) => { const e = S.eq[i]; return e ? e[k] : 0; };
+function eqAdd(i, k, n) { if (!n) return; const e = S.eq[i] || (S.eq[i] = [0, 0, 0, 0, 0]); e[k] = Math.max(0, e[k] + n); if (e.every((v) => v === 0)) delete S.eq[i]; }
+function eqScale(i, k, f) { const e = S.eq[i]; if (!e) return; e[k] = Math.max(0, Math.floor(e[k] * f)); if (e.every((v) => v === 0)) delete S.eq[i]; }
+const tankShare = (from, n) => Math.floor(eqGet(from, 0) * Math.min(1, n / Math.max(1, S.troops[from] - 1)));
 function addNews(t, cs, k) { S.news.unshift({ id: S.nid++, d: S.day, t, c: cs || [], k: k || "evt" }); if (S.news.length > 400) S.news.pop(); }
 const isHuman = (f) => S.humans.includes(f);
 const alive = (f) => f >= 0 && S.cnt[f] > 0;
@@ -442,8 +489,9 @@ function income(c) {
   v += vassalsOf(c).reduce((a, x) => a + 0.25 * baseInc(x), 0);
   return Math.round(v);
 }
-/* Her eyaletin asker toplama havuzu nüfusuna bağlıdır: nüfus (milyon) x 12, nüfus politikasıyla artar */
-const pmCap = (i) => { const o = S.owner[i]; return Math.max(10, Math.round(PPOP[i] * 12 * (1 + 0.15 * (o >= 0 ? S.pol[o] : 0)))); };
+/* Her eyaletin asker toplama havuzu nüfusuna bağlıdır: nüfus (milyon) x 1000, nüfus politikasıyla artar */
+const troopCost = (k) => Math.ceil(k / BUY_PER);
+const pmCap = (i) => { const o = S.owner[i]; return Math.max(300, Math.round(PPOP[i] * 1000 * (1 + 0.15 * (o >= 0 ? S.pol[o] : 0)))); };
 const pmGrow = (i) => Math.max(1, Math.round(pmCap(i) * 0.12));
 const DEV = { eco: ["Ekonomi", "eco"], tech: ["Teknoloji", "tech"], pol: ["Nüfus politikası", "pol"] };
 const devCost = (c, k) => Math.round(50 * Math.pow(1.5, S[k][c]));
@@ -471,20 +519,22 @@ function checkEnd() {
   if (n === 1) { S.over = 1; S.winner = top; S.why = "Tüm rakipler yok oldu."; return; }
   if (S.limit && S.day > S.limit) { S.over = 1; S.winner = top; S.why = `Tur sınırı doldu. En çok eyalet: ${CN[top]} (${tv}).`; }
 }
-function attack(from, to, sent) {
-  S.troops[from] -= sent;
-  return attackCore(S.owner[from], to, sent, from);
+function attack(from, to, sent, tk) {
+  S.troops[from] -= sent; tk = tk || 0; if (tk) eqAdd(from, 0, -tk);
+  return attackCore(S.owner[from], to, sent, from, tk);
 }
-function attackCore(att, to, sent, from) {
+function attackCore(att, to, sent, from, tk) {
+  tk = tk || 0;
   const def = S.owner[to];
-  const a = sent * (0.9 + Math.random() * 0.25) * (S.winter ? 0.85 : 1) * (1 + 0.05 * S.tech[att]);
+  const a = (sent + tk * TANK_PW) * (0.9 + Math.random() * 0.25) * (S.winter ? 0.85 : 1) * (1 + 0.05 * S.tech[att]);
   const m = defMult(to);
   const stand = S.armies.filter((x) => x.at === to && x.o === def && !x.sea);
-  const sn = stand.reduce((t, x) => t + x.n, 0), tot = S.troops[to] + sn, d = tot * m;
+  const sn = stand.reduce((t, x) => t + x.n, 0), tkd = eqGet(to, 0), tot = S.troops[to] + sn + tkd * TANK_DEF, d = tot * m;
   if (a > d) {
     const wasCap = def >= 0 && S.cap[def] === to;
     S.armies = S.armies.filter((x) => !stand.includes(x)); stand.forEach((x) => { x.dead = true; });
-    setOwner(to, att); S.troops[to] = Math.min(MAXT, Math.max(1, Math.round(a - d * 0.8)));
+    setOwner(to, att); delete S.eq[to]; if (tk) eqAdd(to, 0, Math.ceil(tk * 0.8));
+    S.troops[to] = Math.min(MAXT, Math.max(1, tk ? Math.min(Math.round(a - d * 0.8), Math.round(sent * 1.1)) : Math.round(a - d * 0.8)));
     S.fort[to] = false; S.used[to] = true; setFlash(to);
     if (def >= 0) {
       if (S.cnt[def] === 0) died(def, att);
@@ -492,18 +542,18 @@ function attackCore(att, to, sent, from) {
       else addNews(`${CN[att]}, ${CN[def]}'e ait ${PN[to]} eyaletini aldı.`, [att, def], "cap");
       addRel(att, def, -4);
     } else addNews(`${CN[att]}, bağımsız ${PN[to]} bölgesini aldı.`, [att], "cap");
-    fxPush(from, to, true);
+    fxPush(from, to, true, tk ? "tank" : "", tk);
     checkEnd();
     return true;
   }
-  fxPush(from, to, false);
-  const rem = Math.max(1, Math.round((d - a * 0.8) / m)), f = rem / tot;
-  S.troops[to] = Math.max(1, Math.round(S.troops[to] * f));
+  fxPush(from, to, false, tk ? "tank" : "", tk);
+  const rem = Math.max(1, Math.round((d - a * 0.8) / m)), f = Math.min(1, rem / tot);
+  S.troops[to] = Math.max(1, Math.round(S.troops[to] * f)); if (tkd) eqScale(to, 0, f);
   stand.forEach((x) => { x.n = Math.max(1, Math.round(x.n * f)); });
   setFlash(to);
   return false;
 }
-function move(from, to, sent) { S.troops[from] -= sent; S.troops[to] = Math.min(MAXT, S.troops[to] + sent); }
+function move(from, to, sent, tk) { S.troops[from] -= sent; S.troops[to] = Math.min(MAXT, S.troops[to] + sent); if (tk) { eqAdd(from, 0, -tk); eqAdd(to, 0, tk); fxPush(from, to, true, "tank", tk); } }
 
 /* ---------- Yapay zeka ---------- */
 const hasForeignNb = (i, f) => ADJ[i].some((n) => S.owner[n] !== f);
@@ -580,9 +630,9 @@ function aiTurn(c) {
   for (let g = 0; g < 80 && S.gold[c] >= 10 && cand.length; g++) {
     let bi = -1, bs = -1e9;
     for (const i of cand) { const sc = threat(i, c) - Math.log2(S.troops[i] + 2) * 0.8 + (i === capP ? 2 : 0) + Math.random(); if (sc > bs) { bs = sc; bi = i; } }
-    const amt = Math.min(S.pm[bi], S.gold[c], Math.max(20, Math.round(S.gold[c] / 3)), MAXT - S.troops[bi]);
-    if (amt < 5) { cand = cand.filter((i) => i !== bi); continue; }
-    S.troops[bi] += amt; S.pm[bi] -= amt; S.gold[c] -= amt * BUY_COST;
+    const amt = Math.min(S.pm[bi], Math.floor(S.gold[c] * BUY_PER), Math.max(200, Math.round(S.gold[c] * BUY_PER / 3)), MAXT - S.troops[bi]);
+    if (amt < 50) { cand = cand.filter((i) => i !== bi); continue; }
+    S.troops[bi] += amt; S.pm[bi] -= amt; S.gold[c] -= troopCost(amt);
   }
   const mine = fr0.slice().sort(() => Math.random() - 0.5);
   const thr = AI_THRESH[S.diff];
@@ -598,9 +648,10 @@ function aiTurn(c) {
       const v = ratio * 0.3 + (cap ? 4 : 0) + (o >= 0 && isHuman(o) ? 0.5 : 0) + (o === -1 ? 0.4 : 0);
       if (v > bv) { bv = v; best = n; }
     }
-    if (best >= 0) { attack(i, best, S.troops[i] - 1); S.used[i] = true; }
+    if (best >= 0) { attack(i, best, S.troops[i] - 1, eqGet(i, 0)); S.used[i] = true; }
     if (S.over) return;
   }
+  aiArms(c);
   const own = tilesOf(c);
   if (own.length < 2) return;
   const dist = new Map(), q = [];
@@ -664,7 +715,7 @@ function startDay() {
       for (let i = 0; i < N; i++) { const o = S.owner[i]; if (o >= 0 && S.cap[o] !== i && S.cnt[o] > 4) cand.push(i); }
       if (cand.length) {
         const i = cand[rnd(cand.length)], o = S.owner[i];
-        setOwner(i, -1); S.troops[i] = 3; S.fort[i] = false; setFlash(i);
+        setOwner(i, -1); S.troops[i] = 300; S.fort[i] = false; delete S.eq[i]; setFlash(i);
         S.ev = `${CN[o]} yönetiminde ayaklanma: ${PN[i]} bağımsız oldu.`; addNews(S.ev, [o], "evt");
       }
     }
@@ -674,7 +725,7 @@ function startDay() {
   for (let f = 0; f < C; f++) if (alive(f)) inc[f] = income(f);
   for (let f = 0; f < C; f++) if (alive(f)) S.gold[f] += inc[f];
   for (let i = 0; i < N; i++) { const o = S.owner[i]; if (o >= 0) S.pm[i] = Math.min(pmCap(i), S.pm[i] + pmGrow(i)); }
-  S.used.fill(false);
+  S.used.fill(false); S.eu = {};
   refreshTot(); recordHist();
   if (S.limit && S.day > S.limit && !S.over) checkEnd();
 }
@@ -719,18 +770,20 @@ function act(pid, c) {
     case "buy": {
       const i = c.i;
       if (!(i >= 0 && i < N) || S.owner[i] !== pid) return { msg: "Bu eyalet senin değil.", fail: 1 };
-      const avail = Math.min(Math.floor(S.gold[pid] / BUY_COST), S.pm[i], MAXT - S.troops[i]), k = Math.min(Math.max(0, c.n | 0), avail);
+      const avail = Math.min(Math.floor(S.gold[pid] * BUY_PER), S.pm[i], MAXT - S.troops[i]), k = Math.min(Math.max(0, c.n | 0), avail);
       if (k < 1) return { msg: S.pm[i] < 1 ? `${PN[i]} eyaletinin asker havuzu (nüfus) tükendi. Her tur yenilenir; Nüfus politikası havuzu büyütür.` : "Yeterli altın yok.", fail: 1 };
-      S.gold[pid] -= k * BUY_COST; S.pm[i] -= k; S.troops[i] += k; setFlash(i);
+      S.gold[pid] -= troopCost(k); S.pm[i] -= k; S.troops[i] += k; setFlash(i);
       return { msg: `${PN[i]} eyaletinde ${k} asker toplandı. Kalan havuz: ${S.pm[i]}.` };
     }
     case "army": return armyOrder(pid, c);
     case "navy": return navyOrder(pid, c);
+    case "eqbuy": return eqBuy(pid, c);
+    case "strike": return strikeCmd(pid, c);
     case "halt": {
       const a = S.armies.find((x) => x.id === c.id && x.o === pid);
       if (!a) return { msg: "Ordu bulunamadı.", fail: 1 };
       if (S.owner[a.at] !== pid) return { msg: "Ordu bulunduğu eyaleti kaybetti.", fail: 1 };
-      S.troops[a.at] = Math.min(MAXT, S.troops[a.at] + a.n); S.armies = S.armies.filter((x) => x !== a);
+      S.troops[a.at] = Math.min(MAXT, S.troops[a.at] + a.n); eqAdd(a.at, 0, a.tk || 0); S.armies = S.armies.filter((x) => x !== a);
       return { msg: `${a.n} asker ${PN[a.at]} eyaletinde durdu ve garnizona katıldı.` };
     }
     case "fort": {
@@ -801,9 +854,85 @@ function armyOrder(pid, c) {
   if (o !== pid && o >= 0 && !atWar(pid, o)) return { msg: `${CN[o]} ile savaşta değilsin. Önce savaş ilan et.`, fail: 1 };
   const path = findPath(pid, from, to);
   if (!path) return { msg: "Ordu oraya ulaşamaz: aradaki eyaletler senin olmalı. Hedef düşmansa sınırındaki bir eyaletten saldır.", fail: 1 };
-  S.troops[from] -= n;
-  S.armies.push({ id: S.aid++, o: pid, n, at: from, path, dst: to });
-  return { msg: `<em>${n} askerlik ordu</em> yola çıktı: ${PN[from]} → ${PN[to]}. Varış yaklaşık ${Math.ceil(path.length / ARMY_SPEED)} tur.` };
+  const tk = tankShare(from, n);
+  S.troops[from] -= n; eqAdd(from, 0, -tk);
+  S.armies.push({ id: S.aid++, o: pid, n, tk, at: from, path, dst: to });
+  return { msg: `<em>${n} askerlik${tk ? ` (+${tk} tank)` : ""} ordu</em> yola çıktı: ${PN[from]} → ${PN[to]}. Varış yaklaşık ${Math.ceil(path.length / ARMY_SPEED)} tur.` };
+}
+function eqBuy(pid, c) {
+  const i = c.i, ki = EQ.findIndex((e) => e.k === c.k);
+  if (!(i >= 0 && i < N) || S.owner[i] !== pid || ki < 0) return { msg: "Bu eyalet senin değil.", fail: 1 };
+  const e = EQ[ki];
+  if (e.coast && !COAST[i]) return { msg: "Savaş gemisi için eyalet kıyıda olmalı.", fail: 1 };
+  const n = Math.max(1, Math.min(c.n | 0, 100)), cost = n * e.cost;
+  if (S.gold[pid] < cost) return { msg: `${n} ${e.n.toLowerCase()} için ${cost} altın gerekir.`, fail: 1 };
+  if (eqGet(i, ki) + n > 9999) return { msg: "Bu eyaletin deposu dolu.", fail: 1 };
+  S.gold[pid] -= cost; eqAdd(i, ki, n); setFlash(i);
+  return { msg: `${PN[i]} eyaletine <em>${n} ${e.n.toLowerCase()}</em> eklendi (${cost} altın).` };
+}
+function strikeCore(pid, ki, from, to, n) {
+  const e = EQ[ki], before = S.troops[to], tech = 1 + 0.05 * S.tech[pid], o = S.owner[to];
+  let kills;
+  if (ki === 4) {
+    kills = before - Math.max(1, Math.round(before * 0.03)); S.troops[to] -= kills; delete S.eq[to]; S.fort[to] = false; S.pm[to] = Math.round(S.pm[to] * 0.2);
+    ADJ[to].forEach((j) => { if (S.owner[j] !== pid) S.troops[j] = Math.max(1, Math.round(S.troops[j] * 0.75)); });
+    for (let c2 = 0; c2 < C; c2++) if (c2 !== pid && alive(c2)) addRel(pid, c2, -25);
+    eqAdd(from, 4, -1); S.nk[pid] = S.day; n = 1;
+  } else {
+    kills = Math.min(before - 1, Math.round(n * e.dmg * (0.85 + Math.random() * 0.3) * tech * (S.winter && ki === 1 ? 0.9 : 1)));
+    kills = Math.max(0, kills); S.troops[to] -= kills;
+    if (before > 0 && eqGet(to, 0)) eqScale(to, 0, 1 - kills / before);
+    if (S.fort[to] && kills > before * 0.5) S.fort[to] = false;
+    eqAdd(from, ki, -(e.loss >= 1 ? n : Math.ceil(n * e.loss)));
+  }
+  S.eu[from] = (S.eu[from] || 0) | (1 << ki);
+  setFlash(to); fxPush(from, to, false, e.k, n);
+  return kills;
+}
+function strikeCmd(pid, c) {
+  const { from, to } = c, ki = EQ.findIndex((e) => e.k === c.k);
+  if (!(from >= 0 && from < N && to >= 0 && to < N) || S.owner[from] !== pid || ki < 1) return { msg: "Geçersiz saldırı emri.", fail: 1 };
+  const e = EQ[ki], have = eqGet(from, ki);
+  if (have < 1) return { msg: `${PN[from]} eyaletinde ${e.n.toLowerCase()} yok.`, fail: 1 };
+  const o = S.owner[to];
+  if (o === pid) return { msg: "Kendi eyaletine saldıramazsın.", fail: 1 };
+  if (o >= 0 && !atWar(pid, o)) return { msg: `${CN[o]} ile savaşta değilsin. Önce savaş ilan et.`, fail: 1 };
+  if (o >= 0 && warBlocked(pid, o)) return { msg: "Birliklerin hâlâ seferber oluyor, biraz bekle.", fail: 1 };
+  if (e.coast && !(COAST[from] && COAST[to])) return { msg: "Savaş gemisi yalnızca kıyıdan kıyıya vurur.", fail: 1 };
+  if (Math.hypot(CX[from] - CX[to], CY[from] - CY[to]) > e.range) return { msg: `Hedef ${e.n.toLowerCase()} menzilinin dışında (menzil ${e.range}).`, fail: 1 };
+  if (((S.eu[from] || 0) >> ki) & 1) return { msg: `${PN[from]} eyaletinin ${e.n.toLowerCase()} birimleri bu tur zaten saldırdı.`, fail: 1 };
+  if (ki === 4 && S.nk[pid] !== undefined && S.day - S.nk[pid] < 3) return { msg: "Nükleer saldırılar arasında en az 3 gün geçmeli.", fail: 1 };
+  const n = ki === 4 ? 1 : Math.min(have, Math.max(1, c.n | 0));
+  const kills = strikeCore(pid, ki, from, to, n);
+  if (ki === 4) {
+    addNews(`NÜKLEER SALDIRI: ${CN[pid]}, ${o >= 0 ? CN[o] + "'ya ait " : ""}${PN[to]} eyaletine nükleer bomba attı. ${kills} asker yok oldu, dünya ayakta.`, o >= 0 ? [pid, o] : [pid], "fall");
+    return { msg: `<em>Nükleer bomba</em> ${PN[to]} eyaletine düştü: ${kills} asker yok oldu. Tüm ülkeler sana düşman oldu.` };
+  }
+  addNews(`${CN[pid]}, ${PN[to]} eyaletine ${n} ${e.n.toLowerCase()} ile saldırdı: ${kills} asker etkisiz.`, o >= 0 ? [pid, o] : [pid], "cap");
+  return { msg: `<em>${n} ${e.n.toLowerCase()}</em> ${PN[to]} eyaletini vurdu: ${kills} asker etkisiz hale geldi.` };
+}
+function aiArms(c) {
+  if (S.gold[c] < 200) return;
+  const foes = warsOf(c).filter((f) => alive(f) && !warBlocked(c, f)); if (!foes.length) return;
+  const front = tilesOf(c).filter((i) => ADJ[i].some((n) => S.owner[n] >= 0 && foes.includes(S.owner[n])));
+  if (front.length && Math.random() < 0.4) {
+    const i = front[rnd(front.length)], ki = [0, 1, 3, 3, 2][rnd(5)], e = EQ[ki];
+    if (!(e.coast && !COAST[i])) { const n = Math.min(3, Math.floor(S.gold[c] * 0.3 / e.cost)); if (n > 0) { S.gold[c] -= n * e.cost; eqAdd(i, ki, n); } }
+  }
+  for (const key2 of Object.keys(S.eq)) {
+    const i = +key2; if (S.owner[i] !== c) continue;
+    for (const ki of [3, 1, 2]) {
+      const have = eqGet(i, ki); if (have < 1 || (((S.eu[i] || 0) >> ki) & 1)) continue;
+      const e = EQ[ki]; let best = -1, bt = 0;
+      for (const f of foes) for (const t of PBYC[f]) {
+        if (S.owner[t] !== f || S.troops[t] <= bt) continue;
+        if (e.coast && !(COAST[i] && COAST[t])) continue;
+        if (Math.hypot(CX[i] - CX[t], CY[i] - CY[t]) > e.range) continue;
+        bt = S.troops[t]; best = t;
+      }
+      if (best >= 0 && bt > 400) strikeCore(c, ki, i, best, Math.min(have, 4));
+    }
+  }
 }
 function navyOrder(pid, c) {
   const { from, to } = c;
@@ -818,9 +947,10 @@ function navyOrder(pid, c) {
   if (n < 1) return { msg: "Gemiye bindirmek için en az 2 asker gerekir.", fail: 1 };
   const cost = Math.ceil(n / 10);
   if (S.gold[pid] < cost) return { msg: `Gemiler için ${cost} altın gerekir.`, fail: 1 };
-  S.gold[pid] -= cost; S.troops[from] -= n;
+  const tk = tankShare(from, n);
+  S.gold[pid] -= cost; S.troops[from] -= n; eqAdd(from, 0, -tk);
   const eta = Math.max(1, Math.ceil(d / NAVY_SPEED));
-  S.armies.push({ id: S.aid++, o: pid, n, at: from, path: [to], dst: to, sea: 1, eta, eta0: eta, from });
+  S.armies.push({ id: S.aid++, o: pid, n, tk, at: from, path: [to], dst: to, sea: 1, eta, eta0: eta, from });
   return { msg: `<em>${n} asker</em> gemilere bindi: ${PN[from]} → ${PN[to]}. Çıkarma ${eta} tur sonra (${cost} altın).` };
 }
 function moveArmies() {
@@ -831,18 +961,18 @@ function moveArmies() {
       if (--a.eta > 0) continue;
       const nx = a.dst, o = S.owner[nx];
       a.dead = true;
-      if (o === a.o) { S.troops[nx] = Math.min(MAXT, S.troops[nx] + a.n); fxPush(a.from, nx, true); }
-      else if (o === -1 || (atWar(a.o, o) && !warBlocked(a.o, o))) attackCore(a.o, nx, Math.round(a.n * 0.85), a.from);
-      else if (S.owner[a.from] === a.o) S.troops[a.from] = Math.min(MAXT, S.troops[a.from] + a.n);
+      if (o === a.o) { S.troops[nx] = Math.min(MAXT, S.troops[nx] + a.n); eqAdd(nx, 0, a.tk || 0); fxPush(a.from, nx, true); }
+      else if (o === -1 || (atWar(a.o, o) && !warBlocked(a.o, o))) attackCore(a.o, nx, Math.round(a.n * 0.85), a.from, Math.round((a.tk || 0) * 0.85));
+      else if (S.owner[a.from] === a.o) { S.troops[a.from] = Math.min(MAXT, S.troops[a.from] + a.n); eqAdd(a.from, 0, a.tk || 0); }
       continue;
     }
     for (let h = 0; h < ARMY_SPEED && !a.dead; h++) {
       const nx = a.path[0];
-      const land = () => { S.troops[a.at] = Math.min(MAXT, S.troops[a.at] + a.n); a.dead = true; };
+      const land = () => { S.troops[a.at] = Math.min(MAXT, S.troops[a.at] + a.n); eqAdd(a.at, 0, a.tk || 0); a.dead = true; };
       if (nx === undefined) { land(); break; }
       const o = S.owner[nx];
       if (o === a.o) { a.at = nx; a.path.shift(); if (!a.path.length) { land(); break; } continue; }
-      if (o === -1 || (atWar(a.o, o) && !warBlocked(a.o, o))) { a.dead = true; attackCore(a.o, nx, a.n, a.at); break; }
+      if (o === -1 || (atWar(a.o, o) && !warBlocked(a.o, o))) { a.dead = true; attackCore(a.o, nx, a.n, a.at, a.tk || 0); break; }
       land(); break;
     }
   }
@@ -858,8 +988,9 @@ function goCmd(pid, c) {
   if (o >= 0 && o !== pid && warBlocked(pid, o)) return { msg: `Birliklerin seferber oluyor. ${CN[o]} eyaletlerine ${S.war[key(pid, o)] + 2 - S.day} tur sonra saldırabilirsin.`, fail: 1 };
   const sent = c.n > 0 ? Math.min(c.n | 0, S.troops[from] - 1) : S.troops[from] - 1;
   if (sent < 1) return { msg: "Gönderecek asker yok.", fail: 1 };
-  if (o === pid) { move(from, to, sent); S.used[from] = true; return { msg: `${sent} asker ${PN[to]} eyaletine geçti.` }; }
-  const won = attack(from, to, sent);
+  const tk = tankShare(from, sent);
+  if (o === pid) { move(from, to, sent, tk); S.used[from] = true; return { msg: `${sent} asker${tk ? ` ve ${tk} tank` : ""} ${PN[to]} eyaletine geçti.` }; }
+  const won = attack(from, to, sent, tk);
   S.used[from] = true;
   if (S.over) return { msg: S.why };
   if (won) return { msg: `<em>Zafer!</em> ${PN[to]} ele geçirildi.` + (o >= 0 && !alive(o) ? ` <em>${CN[o]} yok oldu.</em>` : "") };
@@ -925,7 +1056,7 @@ function dispatch(c) {
   if (NET.role === "client") { NET.t.emit("cmd", { cid: NET.cid, c }); LOG = "Komut gönderildi."; render(); return; }
   const r = act(ME, c) || {};
   if (r.res) LOG = summarize(r.res, 1); else if (r.msg) LOG = r.msg;
-  if (r.fail && (c.t === "go" || c.t === "army" || c.t === "navy")) sel = c.from;
+  if (r.fail && (c.t === "go" || c.t === "army" || c.t === "navy" || c.t === "strike")) sel = c.from;
   if (r.fail) sfx("err");
   if (NET.role === "host") broadcastState(null, r.res || null); else saveGame();
   render();
@@ -950,7 +1081,7 @@ function saveGame() {
   if (NET.role !== "solo" || !S || S.over) return;
   try { localStorage.setItem(SAVE_KEY, JSON.stringify({ S, ME })); } catch (e) { /* kayıt yok */ }
 }
-function fixSave(d) { const x = d.S; x.fx = x.fx || []; x.fxn = x.fxn || 0; x.hist = x.hist || []; x.trk = x.trk || []; x.gid = x.gid || Math.random().toString(36).slice(2, 9); x.tmax = x.tmax || 0; return d; }
+function fixSave(d) { const x = d.S; x.eq = x.eq || {}; x.eu = x.eu || {}; x.nk = x.nk || {}; x.fx = x.fx || []; x.fxn = x.fxn || 0; x.hist = x.hist || []; x.trk = x.trk || []; x.gid = x.gid || Math.random().toString(36).slice(2, 9); x.tmax = x.tmax || 0; return d; }
 function loadSave() {
   try { const d = JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); return d && d.S && d.S.owner && d.S.owner.length === N && d.S.cnt && d.S.cnt.length === C && d.S.eco && d.S.pm && d.S.armies && d.S.humans ? fixSave(d) : null; } catch (e) { return null; }
 }
@@ -960,9 +1091,16 @@ const ownerName = (o) => (o >= 0 ? CN[o] : "Bağımsız bölge");
 const sendAmt = () => Math.max(1, Math.floor(Math.max(0, S.troops[sel] - 1) * sendPct / 100));
 function onTap(i) {
   if (!S) return;
-  if (i < 0) { armyMode = false; navyMode = false; hoverPath = null; sel = -1; peek = -1; render(); return; }
+  if (i < 0) { armyMode = false; navyMode = false; strikeMode = -1; hoverPath = null; sel = -1; peek = -1; render(); return; }
   const o = S.owner[i];
   if (S.over || !alive(ME)) { peek = i; sel = -1; render(); return; }
+  if (strikeMode >= 0 && sel >= 0) {
+    const k = strikeMode, from = sel;
+    if (i === from) { strikeMode = -1; render(); return; }
+    strikeMode = -1;
+    dispatch({ t: "strike", k: EQ[k].k, from, to: i, n: k === 4 ? 1 : Math.max(1, Math.ceil(eqGet(from, k) * sendPct / 100)) });
+    return;
+  }
   if (navyMode && sel >= 0) {
     const from = sel; navyMode = false;
     if (i === from) { render(); return; }
@@ -997,8 +1135,10 @@ document.addEventListener("click", (e) => {
   else if (a === "fort") { if (sel >= 0) dispatch({ t: "fort", i: sel }); }
   else if (a === "gather") { if (sel >= 0) dispatch({ t: "gather", i: sel }); }
   else if (a === "spread") { if (sel >= 0) dispatch({ t: "spread", i: sel }); }
-  else if (a === "army") { armyMode = !armyMode; navyMode = false; hoverPath = null; sfx("click"); render(); }
-  else if (a === "navy") { navyMode = !navyMode; armyMode = false; hoverPath = null; sfx("click"); render(); }
+  else if (a === "army") { armyMode = !armyMode; navyMode = false; strikeMode = -1; hoverPath = null; sfx("click"); render(); }
+  else if (a === "eqbuy") { sfx("buy"); dispatch({ t: "eqbuy", i: sel, k: EQ[+b.dataset.k].k, n: +b.dataset.n }); }
+  else if (a === "strike") { strikeMode = strikeMode === +b.dataset.k ? -1 : +b.dataset.k; armyMode = false; navyMode = false; sfx("click"); render(); }
+  else if (a === "navy") { navyMode = !navyMode; armyMode = false; strikeMode = -1; hoverPath = null; sfx("click"); render(); }
   else if (a === "halt") dispatch({ t: "halt", id: +b.dataset.id });
   else if (a === "devopen") openDev();
   else if (a === "dev") dispatch({ t: "dev", k: b.dataset.k });
@@ -1009,7 +1149,7 @@ document.addEventListener("click", (e) => {
 });
 document.addEventListener("input", (e) => {
   const t = e.target; if (!S || !t || t.type !== "range") return;
-  if (t.id === "buyRange") { buyN = +t.value; const mx = +t.max || 1; t.style.setProperty("--p", buyN / mx * 100 + "%"); $("buyTxt").textContent = buyN; $("buyCost").textContent = buyN * BUY_COST; $("buyBtn").disabled = buyN < 1; }
+  if (t.id === "buyRange") { buyN = +t.value; const mx = +t.max || 1; t.style.setProperty("--p", buyN / mx * 100 + "%"); $("buyTxt").textContent = buyN; $("buyCost").textContent = troopCost(buyN); $("buyBtn").disabled = buyN < 1; }
   else if (t.id === "sendRange") { sendPct = +t.value; t.style.setProperty("--p", (sendPct - 5) / 95 * 100 + "%"); $("sendPctTxt").textContent = sendPct; if (sel >= 0) $("sendTxt").textContent = sendAmt(); }
 });
 $("btnEnd").onclick = endTurnCmd;
@@ -1098,16 +1238,22 @@ function provBox(i, mineSel) {
     ${mineSel ? `<div class="stat"><div>Asker<b>${vv ? fmtT(S.troops[i]) : "?"}</b></div><div>Savunma<b>x${defMult(i).toFixed(2).replace(".", ",")}</b></div><div>Nüfus<b>${fmtPop(PPOP[i])}</b></div></div>` : ""}`;
   if (mineSel) {
     const over = !!S.over || !alive(ME);
-    const maxBuy = Math.max(0, Math.min(Math.floor(g / BUY_COST), S.pm[i], MAXT - S.troops[i]));
+    const maxBuy = Math.max(0, Math.min(Math.floor(g * BUY_PER), S.pm[i], MAXT - S.troops[i]));
     if (buyN > maxBuy) buyN = maxBuy;
     const maxSend = Math.max(0, S.troops[i] - 1);
     h += `<div class="cap" style="margin-top:10px">Asker topla <span style="text-transform:none;letter-spacing:0">· nüfus havuzu ${S.pm[i]} / ${pmCap(i)}</span></div>
       <input type="range" id="buyRange" min="0" max="${maxBuy}" value="${buyN}" style="--p:${maxBuy ? buyN / maxBuy * 100 : 0}%"${over || !maxBuy ? " disabled" : ""}>
-      <div class="vrow"><span>+<b id="buyTxt">${buyN}</b> asker</span><span><b id="buyCost">${buyN * BUY_COST}</b> altın</span></div>
+      <div class="vrow"><span>+<b id="buyTxt">${buyN}</b> asker</span><span><b id="buyCost">${troopCost(buyN)}</b> altın</span> <span style="opacity:.7">(10 asker = 1 altın)</span></div>
       <button type="button" data-act="buy" id="buyBtn" class="good" style="width:100%;margin-top:6px"${over || buyN < 1 ? " disabled" : ""}>Satın al<kbd>B</kbd></button>
       <div class="cap" style="margin-top:12px">Gönderilecek asker</div>
       <input type="range" id="sendRange" min="5" max="100" step="5" value="${sendPct}" style="--p:${(sendPct - 5) / 95 * 100}%"${over || maxSend < 1 ? " disabled" : ""}>
       <div class="vrow"><span><b id="sendTxt">${Math.max(1, Math.floor(maxSend * sendPct / 100))}</b> / ${maxSend} asker</span><span>%<b id="sendPctTxt">${sendPct}</b></span></div>
+    <div class="cap" style="margin-top:12px">Silah deposu</div>
+    ${EQ.map((e, k) => {
+      const cnt = eqGet(i, k), cantBuy = over || g < e.cost || (e.coast && !COAST[i]);
+      const hit = k >= 1 ? `<button type="button" data-act="strike" data-k="${k}" class="eqb ${strikeMode === k ? "on" : ""}"${over || cnt < 1 ? " disabled" : ""}>${strikeMode === k ? "Hedef seç" : "Saldır"}</button>` : `<span class="eqn2">birlikle</span>`;
+      return `<div class="eqrow" title="${esc(e.tip)}"><span class="eqi">${EQSVG[k]}</span><span class="eqn"><b>${e.n}</b> <em>${cnt}</em></span><button type="button" data-act="eqbuy" data-k="${k}" data-n="1" class="eqb"${cantBuy ? " disabled" : ""}>Al ${e.cost}</button>${hit}</div>`;
+    }).join("")}
     <div class="grid2" style="margin-top:8px">
       <button type="button" data-act="army" class="${armyMode ? "on" : ""}"${over || maxSend < 1 ? " disabled" : ""}>Ordu gönder<small>${armyMode ? "hedefe tıkla" : "uzak hedefe yürüt"}</small></button>
       <button type="button" data-act="navy" class="${navyMode ? "on" : ""}"${over || maxSend < 1 || !COAST[i] ? " disabled" : ""}>Çıkarma<small>${COAST[i] ? (navyMode ? "kıyı hedefe tıkla" : "gemiyle, kıyıdan kıyıya") : "bu eyalet kıyıda değil"}</small></button>
@@ -1115,7 +1261,7 @@ function provBox(i, mineSel) {
       <button type="button" data-act="gather"${over ? " disabled" : ""}>Topla<kbd>T</kbd><small>komşulardan buraya</small></button>
       <button type="button" data-act="spread" style="grid-column:1/-1"${over ? " disabled" : ""}>Dağıt<kbd>Y</kbd><small>komşulara eşit</small></button>
     </div>
-    <div class="note" style="margin-top:8px">${navyMode ? "<b>Çıkarma modu:</b> menzildeki (mavi daire) bir kıyı eyaletine tıkla. Gemiler " + NAVY_SPEED + " birim/tur gider, 10 askere 1 altın, vuruşta %15 kayıp. Esc iptal." : ""}${armyMode ? "<b>Ordu modu:</b> haritada hedef eyalete tıkla (Esc iptal). Ordu bir turda " + ARMY_SPEED + " eyalet ilerler; yolu senin topraklarından geçmeli." : "Komşu eyalete tıklarsan kaydırıcıdaki kadar asker hemen gider. Uzak hedef için <b>Ordu gönder</b>."}</div>`;
+    <div class="note" style="margin-top:8px">${strikeMode >= 0 ? "<b>" + EQ[strikeMode].n + " modu:</b> menzildeki (renkli daire) düşman eyaletine tıkla. Savaşta olmalısın. Kaç birim kullanılacağı \"Gönderilecek asker\" kaydırıcısına bağlı. Esc iptal." : ""}${navyMode ? "<b>Çıkarma modu:</b> menzildeki (mavi daire) bir kıyı eyaletine tıkla. Gemiler " + NAVY_SPEED + " birim/tur gider, 10 askere 1 altın, vuruşta %15 kayıp. Esc iptal." : ""}${armyMode ? "<b>Ordu modu:</b> haritada hedef eyalete tıkla (Esc iptal). Ordu bir turda " + ARMY_SPEED + " eyalet ilerler; yolu senin topraklarından geçmeli." : "Komşu eyalete tıklarsan kaydırıcıdaki kadar asker hemen gider. Uzak hedef için <b>Ordu gönder</b>."}</div>`;
   } else if (o !== ME && sel >= 0 && !ADJ[sel].includes(i)) h += `<div class="note" style="margin-top:6px">Bu eyalet seçili eyaletine komşu değil.</div>`;
   else if (o !== ME && sel < 0 && alive(ME)) h += `<div class="note" style="margin-top:6px">Saldırmak için önce sınırdaki kendi eyaletini seç, sonra buna tıkla.</div>`;
   return h + "</div>";
@@ -1200,7 +1346,7 @@ function renderDev() {
       ${card("tech", "Teknoloji", `Saldırı ve savunma <b>+${S.tech[me] * 5}%</b>`, `+${(S.tech[me] + 1) * 5}% saldırı ve savunma`)}
       ${card("pol", "Nüfus politikası", `Asker havuzu <b>${TOT.mcap[me]}</b> (+%${S.pol[me] * 15}), tur başı %12 yenilenir`, `havuz ve yenilenme +%${(S.pol[me] + 1) * 15}`)}
     </div>
-    <div class="note">Her eyalet kendi nüfusuna göre asker toplar: havuz eyaletin nüfusunun (milyon) 12 katıdır ve her tur %12 yenilenir; büyük şehirli eyaletler daha çok asker verir. Asker 1 altına toplanır. Eyalet kaybedersen nüfusun ve gelirin düşer, fethettiğin eyaletlerin nüfusu ve geliri sana geçer.</div>
+    <div class="note">Her eyalet kendi nüfusuna göre asker toplar: havuz eyaletin nüfusunun (milyon) 1000 katıdır (en az 300) ve her tur %12 yenilenir; her eyalette en çok 300.000 asker olur. 10 asker 1 altındır. Silahlar (tank, savaş uçağı, savaş gemisi, füze, nükleer bomba) eyalet panelindeki Silah deposundan alınır. Eyalet kaybedersen nüfusun ve gelirin düşer, fethettiğin eyaletlerin nüfusu ve geliri sana geçer.</div>
     <button id="devClose" type="button">Kapat (Esc)</button>`;
   $("devClose").onclick = () => { $("devOv").hidden = true; render(); };
 }
@@ -1360,7 +1506,7 @@ document.addEventListener("keydown", (e) => {
   if (!S || e.ctrlKey || e.metaKey || e.altKey) return;
   if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) { if (e.key === "Escape") e.target.blur(); return; }
   if (!$("newsOv").hidden && (e.key === "Escape" || e.key === "Enter" || e.key === " ")) { e.preventDefault(); closePaper(); return; }
-  if (e.key === "Escape") { if (!$("tutOv").hidden) closeTut(true); else if (!$("statOv").hidden) closeStats(); else if (chatOpen) toggleChat(false); else if (!$("devOv").hidden) $("devOv").hidden = true; else if (!$("dip").hidden) closeDip(); else { if (armyMode || navyMode) { armyMode = false; navyMode = false; hoverPath = null; } else { sel = -1; peek = -1; } render(); } return; }
+  if (e.key === "Escape") { if (!$("tutOv").hidden) closeTut(true); else if (!$("statOv").hidden) closeStats(); else if (chatOpen) toggleChat(false); else if (!$("devOv").hidden) $("devOv").hidden = true; else if (!$("dip").hidden) closeDip(); else { if (armyMode || navyMode || strikeMode >= 0) { armyMode = false; navyMode = false; strikeMode = -1; hoverPath = null; } else { sel = -1; peek = -1; } render(); } return; }
   if (!$("dip").hidden || !$("newsOv").hidden || !$("devOv").hidden || !$("overlay").hidden || !$("statOv").hidden || !$("tutOv").hidden) return;
   const k = e.key.toLowerCase();
   const clk = (sel2) => { const b = document.querySelector(sel2); if (b && !b.disabled) b.click(); };
@@ -1459,6 +1605,75 @@ function paintMap(g, ws, vis, vb) {
   g.lineWidth = 2.4 / ws; g.strokeStyle = "#fff3d6"; g.stroke(P[4]);
   g.lineWidth = 2.8 / ws; g.strokeStyle = "#ff5a3d"; g.stroke(P[5]);
 }
+const FXDUR = { tank: 2.0, jet: 2.4, ship: 2.6, missile: 2.0, nuke: 3.6 };
+function drawEq(g, k, x, y, sz, ang, col2) {
+  g.save(); g.translate(x, y); g.rotate(ang || 0); g.fillStyle = col2 || "#fff"; g.strokeStyle = "rgba(15,8,3,.85)"; g.lineWidth = Math.max(1, sz * 0.12);
+  const R = (a, b, c, d) => { g.beginPath(); g.rect(a, b, c, d); g.fill(); g.stroke(); };
+  if (k === 0) { R(-sz, -sz * 0.2, sz * 2, sz * 0.7); R(-sz * 0.5, -sz * 0.7, sz, sz * 0.55); R(0, -sz * 0.55, sz * 1.3, sz * 0.2); }
+  else if (k === 1) { g.beginPath(); g.moveTo(sz, 0); g.lineTo(-sz * 0.8, -sz * 0.9); g.lineTo(-sz * 0.4, 0); g.lineTo(-sz * 0.8, sz * 0.9); g.closePath(); g.fill(); g.stroke(); }
+  else if (k === 2) { g.beginPath(); g.moveTo(-sz, 0); g.lineTo(sz, 0); g.lineTo(sz * 0.7, sz * 0.5); g.lineTo(-sz * 0.8, sz * 0.5); g.closePath(); g.fill(); g.stroke(); R(-sz * 0.4, -sz * 0.5, sz * 0.8, sz * 0.5); R(-sz * 0.1, -sz * 0.9, sz * 0.25, sz * 0.4); R(sz * 0.3, -sz * 0.2, sz * 0.9, sz * 0.14); }
+  else if (k === 3) { g.beginPath(); g.moveTo(sz * 1.1, 0); g.lineTo(sz * 0.3, -sz * 0.28); g.lineTo(-sz * 0.9, -sz * 0.28); g.lineTo(-sz * 0.9, sz * 0.28); g.lineTo(sz * 0.3, sz * 0.28); g.closePath(); g.fill(); g.stroke(); g.beginPath(); g.moveTo(-sz * 0.5, -sz * 0.28); g.lineTo(-sz * 0.95, -sz * 0.75); g.lineTo(-sz * 0.9, -sz * 0.28); g.moveTo(-sz * 0.5, sz * 0.28); g.lineTo(-sz * 0.95, sz * 0.75); g.lineTo(-sz * 0.9, sz * 0.28); g.fill(); g.stroke(); }
+  else { g.beginPath(); g.arc(0, 0, sz, 0, 7); g.fill(); g.stroke(); g.fillStyle = "#1b1009"; for (let q = 0; q < 3; q++) { const a0 = -Math.PI / 2 - Math.PI / 6 + q * 2 * Math.PI / 3; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, sz * 0.82, a0, a0 + Math.PI / 3); g.closePath(); g.fill(); } g.beginPath(); g.arc(0, 0, sz * 0.18, 0, 7); g.fillStyle = col2 || "#fff"; g.fill(); }
+  g.restore();
+}
+function bez(x0, y0, x1, y1, h, p) { const mx = (x0 + x1) / 2, my = (y0 + y1) / 2 - h; const a = (1 - p) * (1 - p), b = 2 * (1 - p) * p, c = p * p; return [a * x0 + b * mx + c * x1, a * y0 + b * my + c * y1]; }
+function boom(x, y, q, r0, col2) { if (q < 0 || q > 1) return; ctx.globalAlpha = Math.max(0, 1 - q); ctx.fillStyle = col2; ctx.beginPath(); ctx.arc(x, y, r0 * (0.4 + q), 0, 7); ctx.fill(); ctx.strokeStyle = "#fff3c4"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, r0 * (0.6 + 1.6 * q), 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
+function drawFx(e, u, dur, x0, y0, x1, y1) {
+  const dist = Math.hypot(x1 - x0, y1 - y0) || 1, ang = Math.atan2(y1 - y0, x1 - x0), fade = u > dur - 0.5 ? Math.max(0, (dur - u) / 0.5) : 1;
+  ctx.save(); ctx.lineCap = "round"; ctx.globalAlpha = fade;
+  if (e.k === "tank") {
+    const p = Math.min(1, u / 1.3), x = x0 + (x1 - x0) * p, y = y0 + (y1 - y0) * p;
+    ctx.strokeStyle = "rgba(255,225,150,.5)"; ctx.setLineDash([5, 5]); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x, y); ctx.stroke(); ctx.setLineDash([]);
+    for (let q = 1; q <= 5; q++) { const pp = Math.max(0, p - q * 0.05); ctx.globalAlpha = fade * (0.35 - q * 0.05); ctx.fillStyle = "#cdb48a"; ctx.beginPath(); ctx.arc(x0 + (x1 - x0) * pp, y0 + (y1 - y0) * pp + 4, 4 + q, 0, 7); ctx.fill(); }
+    ctx.globalAlpha = fade; drawEq(ctx, 0, x, y, 11, Math.abs(ang) > Math.PI / 2 ? 0 : ang * 0.2, "#d8c9a3");
+    if (u > 1.2) boom(x1, y1, (u - 1.2) / 0.8, 16, e.w ? "rgba(255,209,102,.7)" : "rgba(255,90,61,.7)");
+  } else if (e.k === "jet") {
+    const f = ctx.globalAlpha;
+    for (let j = 0; j < 3; j++) {
+      const d0 = j * 0.18, p = Math.min(1.25, Math.max(0, (u - d0) / 1.1)), off = (j - 1) * 14;
+      const nx = -Math.sin(ang) * off, ny = Math.cos(ang) * off, x = x0 + (x1 - x0) * p + nx, y = y0 + (y1 - y0) * p + ny;
+      ctx.strokeStyle = "rgba(255,255,255,.45)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x0 + nx, y0 + ny); ctx.lineTo(x, y); ctx.stroke();
+      ctx.globalAlpha = f; drawEq(ctx, 1, x, y, 10, ang, "#e8eef5");
+      if (p >= 1) boom(x1 + nx * 0.6, y1 + ny * 0.6, (u - d0 - 1.1) / 0.7, 14, "rgba(255,150,60,.75)");
+    }
+  } else if (e.k === "ship") {
+    const p = Math.min(1, u / 0.9), x = x0 + (x1 - x0) * p * 0.35, y = y0 + (y1 - y0) * p * 0.35;
+    ctx.fillStyle = "rgba(125,205,255,.25)"; ctx.beginPath(); ctx.ellipse(x, y + 6, 22, 7, 0, 0, 7); ctx.fill();
+    drawEq(ctx, 2, x, y, 12, 0, "#c3d4e2");
+    for (let s2 = 0; s2 < 3; s2++) {
+      const d0 = 0.9 + s2 * 0.25, q = (u - d0) / 0.6;
+      if (q >= 0 && q <= 1) { const [bx, by] = bez(x, y, x1, y1, dist * 0.25, q); ctx.fillStyle = "#ffd9a0"; ctx.beginPath(); ctx.arc(bx, by, 3.5, 0, 7); ctx.fill(); }
+      if (q > 1) boom(x1 + (s2 - 1) * 9, y1 + (s2 % 2) * 6, (q - 1) / 0.9, 13, "rgba(255,140,60,.75)");
+      if (q >= 0 && q < 0.25) { ctx.fillStyle = "rgba(255,240,200,.9)"; ctx.beginPath(); ctx.arc(x + 16, y - 4, 6 * (1 - q * 4), 0, 7); ctx.fill(); }
+    }
+  } else if (e.k === "missile" || e.k === "nuke") {
+    const nk = e.k === "nuke", tf = nk ? 1.7 : 1.0, p = Math.min(1, u / tf), h = dist * (nk ? 0.4 : 0.28);
+    const [x, y] = bez(x0, y0, x1, y1, h, p), [xb, yb] = bez(x0, y0, x1, y1, h, Math.min(1, p + 0.02));
+    for (let q = 1; q <= 9; q++) { const pp = Math.max(0, p - q * 0.018), [tx, ty] = bez(x0, y0, x1, y1, h, pp); ctx.globalAlpha = fade * (0.7 - q * 0.07); ctx.fillStyle = q < 3 ? "#ffb347" : "#d9d2c5"; ctx.beginPath(); ctx.arc(tx, ty, (nk ? 6 : 4) - q * 0.3, 0, 7); ctx.fill(); }
+    ctx.globalAlpha = fade;
+    if (p < 1) drawEq(ctx, nk ? 4 : 3, x, y, nk ? 12 : 9, Math.atan2(yb - y, xb - x), nk ? "#ffe08a" : "#e9eef2");
+    if (!nk && u > tf) boom(x1, y1, (u - tf) / 1.0, 22, "rgba(255,120,40,.85)");
+    if (nk && u > tf) {
+      const q = (u - tf) / 1.9;
+      if (u - tf < 0.45) { ctx.globalAlpha = 0.8 * (1 - (u - tf) / 0.45); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cw, ch); }
+      ctx.globalAlpha = fade;
+      for (let r = 0; r < 3; r++) { const qq = q - r * 0.12; if (qq > 0 && qq < 1) { ctx.globalAlpha = fade * (1 - qq); ctx.strokeStyle = r ? "#ffb347" : "#fff"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x1, y1, 150 * qq + 10, 0, 7); ctx.stroke(); } }
+      ctx.globalAlpha = fade * Math.min(1, q * 3);
+      const grow = Math.min(1, q * 1.6), sh = 70 * grow;
+      ctx.fillStyle = "#6d5a47"; ctx.fillRect(x1 - 7 * grow, y1 - sh, 14 * grow, sh);
+      const cap = (cx, cy, rr, c2) => { ctx.fillStyle = c2; ctx.beginPath(); ctx.arc(cx, cy, rr, 0, 7); ctx.fill(); };
+      cap(x1, y1 - sh, 34 * grow, "#ff8a3c"); cap(x1 - 24 * grow, y1 - sh + 8, 20 * grow, "#e8602a"); cap(x1 + 24 * grow, y1 - sh + 8, 20 * grow, "#e8602a"); cap(x1, y1 - sh - 14 * grow, 22 * grow, "#ffd27a");
+    }
+  } else {
+    const p = Math.min(1, u / 0.5), xh = x0 + (x1 - x0) * p, yh = y0 + (y1 - y0) * p, c = e.w ? "#ffd166" : "#ff5a3d";
+    ctx.globalAlpha = u < 0.6 ? 1 : Math.max(0, 1 - (u - 0.6) / 0.8);
+    ctx.strokeStyle = c; ctx.fillStyle = c; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(xh, yh); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(xh, yh); ctx.lineTo(xh - 13 * Math.cos(ang - 0.45), yh - 13 * Math.sin(ang - 0.45)); ctx.lineTo(xh - 13 * Math.cos(ang + 0.45), yh - 13 * Math.sin(ang + 0.45)); ctx.closePath(); ctx.fill();
+    if (u > 0.45) { const q = (u - 0.45) / 0.9; ctx.lineWidth = 3; ctx.globalAlpha = Math.max(0, 1 - q); ctx.beginPath(); ctx.arc(x1, y1, 8 + 40 * q, 0, 7); ctx.stroke(); if (!e.w) { ctx.beginPath(); ctx.moveTo(x1 - 9, y1 - 9); ctx.lineTo(x1 + 9, y1 + 9); ctx.moveTo(x1 + 9, y1 - 9); ctx.lineTo(x1 - 9, y1 + 9); ctx.stroke(); } }
+  }
+  ctx.restore();
+}
 function draw() {
   if (!S) return false;
   if (bordDirty || !BORD) { buildBorders(); baseDirty = true; }
@@ -1519,6 +1734,10 @@ function draw() {
     ctx.font = "700 13px Archivo,sans-serif"; ctx.fillStyle = "#ffe9a8"; const e = hoverPath[hoverPath.length - 1];
     halo(`${Math.ceil(hoverPath.length / ARMY_SPEED)} tur`, sx(e), sy(e) - 16);
   }
+  if (strikeMode >= 0 && sel >= 0) {
+    const cl = ["#ffd166", "#9ad1ff", "#7dcdff", "#ff8a5c", "#ff4d4d"][strikeMode];
+    ctx.setLineDash([8, 6]); ctx.strokeStyle = cl; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(sx(sel), sy(sel), (EQ[strikeMode].range || 0) * V.s, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+  }
   if (navyMode && sel >= 0) {
     ctx.setLineDash([7, 6]); ctx.strokeStyle = "rgba(125,205,255,.8)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx(sel), sy(sel), NAVY_RANGE * V.s, 0, 7); ctx.stroke(); ctx.setLineDash([]);
   }
@@ -1556,22 +1775,19 @@ function draw() {
       if (S.owner[i] === ME && S.used[i]) { ctx.fillStyle = "rgba(20,10,4,.9)"; ctx.beginPath(); ctx.arc(x + fs * 0.9, y - fs * 0.5, 3, 0, 7); ctx.fill(); }
       if (S.fort[i]) { ctx.font = `700 ${Math.round(fs * 0.7)}px sans-serif`; ctx.fillStyle = "#e8d8bd"; halo("▲", x - fs * 0.95, y); }
       rects.push([x - 12, y - 12, x + 12, y + 12]);
+      const eqs = S.eq[i];
+      if (eqs && size >= 26 && (S.owner[i] === ME || seen(i))) {
+        let ex = x - eqs.filter((v) => v > 0).length * 14 + 7;
+        eqs.forEach((v, kk) => { if (v > 0) { drawEq(ctx, kk, ex, y + fs * 0.85 + 6, 5.5, 0, "#fff"); ctx.font = "700 9px sans-serif"; ctx.fillStyle = "#fff"; ctx.textAlign = "left"; halo(String(v), ex + 7, y + fs * 0.85 + 6); ctx.textAlign = "center"; ex += 28; } });
+      }
     }
   }
   if (FXQ.length) {
     const t1 = performance.now();
     for (let k = FXQ.length - 1; k >= 0; k--) {
-      const e = FXQ[k], u = (t1 - e.t0) / 1000;
-      if (u > 1.4) { FXQ.splice(k, 1); continue; }
-      const x0 = sx(e.f), y0 = sy(e.f), x1 = sx(e.t), y1 = sy(e.t), pg = Math.min(1, u / 0.5), xh = x0 + (x1 - x0) * pg, yh = y0 + (y1 - y0) * pg;
-      const c = e.w ? "#ffd166" : "#ff5a3d";
-      ctx.globalAlpha = u < 0.6 ? 1 : Math.max(0, 1 - (u - 0.6) / 0.8);
-      ctx.strokeStyle = c; ctx.fillStyle = c; ctx.lineWidth = 4; ctx.lineCap = "round";
-      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(xh, yh); ctx.stroke();
-      const ang = Math.atan2(y1 - y0, x1 - x0);
-      ctx.beginPath(); ctx.moveTo(xh, yh); ctx.lineTo(xh - 13 * Math.cos(ang - 0.45), yh - 13 * Math.sin(ang - 0.45)); ctx.lineTo(xh - 13 * Math.cos(ang + 0.45), yh - 13 * Math.sin(ang + 0.45)); ctx.closePath(); ctx.fill();
-      if (u > 0.45) { const q = (u - 0.45) / 0.9; ctx.lineWidth = 3; ctx.globalAlpha = Math.max(0, 1 - q); ctx.beginPath(); ctx.arc(x1, y1, 8 + 40 * q, 0, 7); ctx.stroke(); if (!e.w) { ctx.beginPath(); ctx.moveTo(x1 - 9, y1 - 9); ctx.lineTo(x1 + 9, y1 + 9); ctx.moveTo(x1 + 9, y1 - 9); ctx.lineTo(x1 - 9, y1 + 9); ctx.stroke(); } }
-      ctx.globalAlpha = 1; ctx.lineCap = "butt";
+      const e = FXQ[k], u = (t1 - e.t0) / 1000, dur = FXDUR[e.k] || 1.4;
+      if (u > dur) { FXQ.splice(k, 1); continue; }
+      drawFx(e, u, dur, sx(e.f), sy(e.f), sx(e.t), sy(e.t));
     }
     if (FXQ.length) live = true;
   }
@@ -1657,6 +1873,11 @@ function sfx(n) {
   else if (n === "hit") { noise(0.14, 0.12, 0); tone(90, 0.16, "sine", 0.15, 0, 50); }
   else if (n === "peace") { [523, 659, 784].forEach((f, i) => tone(f, 0.4, "sine", 0.08, i * 0.12)); }
   else if (n === "event") { tone(220, 0.8, "sine", 0.1, 0, 180); tone(330, 0.5, "triangle", 0.05, 0.05); }
+  else if (n === "missile") { tone(300, 0.6, "sawtooth", 0.05, 0, 900); noise(0.5, 0.05, 0.05); tone(80, 0.5, "sine", 0.22, 0.65, 35); noise(0.35, 0.16, 0.65); }
+  else if (n === "nuke") { tone(200, 1.5, "sawtooth", 0.05, 0, 700); tone(55, 2.6, "sine", 0.35, 1.7, 22); noise(1.6, 0.25, 1.7); tone(110, 1.2, "triangle", 0.12, 1.8, 40); }
+  else if (n === "jet") { tone(500, 1.0, "sawtooth", 0.05, 0, 1400); noise(0.8, 0.05, 0.2); tone(100, 0.3, "sine", 0.18, 1.1, 50); noise(0.25, 0.12, 1.1); }
+  else if (n === "ship") { tone(70, 0.25, "sine", 0.25, 0.9, 40); noise(0.2, 0.14, 0.9); tone(70, 0.25, "sine", 0.25, 1.15, 40); noise(0.2, 0.14, 1.15); tone(60, 0.35, "sine", 0.22, 1.5, 30); noise(0.3, 0.12, 1.5); }
+  else if (n === "tank") { tone(55, 0.9, "sawtooth", 0.06, 0, 70); noise(0.9, 0.04, 0); tone(90, 0.2, "sine", 0.18, 1.2, 45); }
   else if (n === "chat") tone(990, 0.07, "sine", 0.06);
   else if (n === "err") tone(180, 0.18, "square", 0.05);
 }
@@ -1689,7 +1910,8 @@ function processFx() {
   fresh.sort((a, b) => mine(a) - mine(b));
   fresh.slice(0, 10).forEach((e) => FXQ.push({ ...e, t0: performance.now() }));
   while (FXQ.length > 16) FXQ.shift();
-  sfx(fresh.some((e) => e.w) ? "capture" : "hit");
+  const pri = ["nuke", "missile", "jet", "ship", "tank"], kind = pri.find((k) => fresh.some((e) => e.k === k));
+  sfx(kind || (fresh.some((e) => e.w) ? "capture" : "hit"));
   kick();
 }
 /* ---------- Tur süresi, sohbet, bağlantı ---------- */
@@ -1826,7 +2048,7 @@ function render() {
   $("btnChat").hidden = NET.role === "solo"; if (NET.role === "solo" && chatOpen) toggleChat(false);
   const me = ME, dead = !alive(me);
   const unseen = Math.max(0, S.news.length - newsSeen);
-  $("chip").innerHTML = `<i style="background:${col(me)}"></i><span>${CN[me]}<small>${fmtPop(TOT.pop[me])} nüfus${S.humans.length > 1 ? " · " + esc(S.names[me] || "Oyuncu") : ""}</small></span>`;
+  $("chip").innerHTML = `${accOn() && me === ME ? avHtml(ACC.av, col(me), 30) : `<i style="background:${col(me)}"></i>`}<span>${CN[me]}<small>${fmtPop(TOT.pop[me])} nüfus${S.humans.length > 1 ? " · " + esc(S.names[me] || "Oyuncu") : ""}</small></span>`;
   const wars = warsOf(me).filter(alive);
   $("stats").innerHTML = `<span class="st">Gün<b>${S.day}${S.limit ? " / " + S.limit : ""}</b></span><span class="st">Altın<b>${S.gold[me]} <span style="font-size:12px;color:var(--good);font-weight:600">+${dead ? 0 : income(me)}</span></b></span><span class="st">Asker<b>${TOT.tr[me]}</b></span><span class="st">İşgücü<b>${TOT.man[me]}</b></span><span class="st">Eyalet<b>${S.cnt[me]}</b></span><span class="st opt">Savaş<b style="color:${wars.length ? "var(--danger)" : "var(--good)"}">${wars.length || "yok"}</b></span>` +
     (S.humans.length > 1 ? `<span class="opt" style="font-size:12px">${S.humans.map((h) => `<span style="color:${S.ready[h] ? "var(--good)" : "var(--muted)"}">${esc(S.names[h] || "Oyuncu")}${alive(h) ? (S.ready[h] ? " ✓" : "") : " ✗"}</span>`).join(" · ")}</span>` : "");
@@ -1872,9 +2094,12 @@ function segBind(id, get, set) {
   };
 }
 const SETS = [["paper", "Her turda gazete göster", "Tur bitince o turun tüm olayları bir gazetede açılır."], ["lines", "Eyalet sınır çizgileri", "Eyaletler arası ince çizgiler."], ["cities", "Şehir adları", "Yakınlaştıkça büyükten küçüğe şehir adları ve noktaları."], ["troops", "Asker sayıları", "Eyaletlerin üzerindeki sayılar."], ["names", "Ülke adları", "Uzaktan bakınca ülke adları."], ["sound", "Ses efektleri", "Savaş, fetih, barış ve tur sesleri."]];
+const myAv = () => (accOn() && ACC.av ? { ...ACC.av, c: ACC.color } : null);
+const cleanAv = (a) => (a && typeof a === "object" && ((a.t === "sym" && AVSYM.includes(a.v)) || (a.t === "img" && typeof a.v === "string" && a.v.length < 30000)) ? { t: a.t, v: a.v, c: /^#[0-9a-f]{6}$/i.test(a.c) ? a.c : "#c9b79c" } : null);
 const SWATCH = ["#e5603f", "#f0b24a", "#9fd48a", "#4fb3bf", "#6f8fe0", "#b57edc", "#e57aa8", "#c9b79c"];
 function showIntro(page) {
   page = page || "menu";
+  if ((page === "menu" || page === "account") && ACC && ACC.h && !ACC_OK && !(page === "menu" && GUEST)) page = "login";
   const inGame = page === "settings" && !!S;
   if (!inGame) { closeNet(true); S = null; NET.role = "solo"; NET.started = false; $("dip").hidden = true; $("newsOv").hidden = true; $("devOv").hidden = true; }
   $("overlay").hidden = false;
@@ -1889,7 +2114,7 @@ function showIntro(page) {
       <div style="display:grid;gap:10px;max-width:420px">
         ${sv ? `<button id="contBtn" type="button">Kayıtlı oyuna devam et<small>${CN[sv.ME]} · ${sv.S.day}. gün · ${sv.S.cnt[sv.ME]} eyalet</small></button>` : ""}
         <button id="mStart" class="pri" type="button" style="min-height:60px">Başla</button>
-        <button id="mAcc" type="button">${ACC ? `<i class="dot" style="background:${ACC.color};margin-right:6px"></i>${esc(ACC.name)}<small>hesabım</small>` : "Hesap aç"}</button>
+        <button id="mAcc" type="button">${ACC && accOn() ? `${avHtml(ACC.av, ACC.color, 22)} ${esc(ACC.name)}<small>hesabım</small>` : ACC ? "Giriş yap<small>şifreli hesap kilitli</small>" : "Hesap aç"}</button>
         <button id="mSet" type="button">Ayarlar</button>
         <button id="mHelp" type="button">Nasıl oynanır<kbd>?</kbd></button>
         <button id="mFs" type="button">Tam ekran<kbd>F</kbd></button>
@@ -1912,25 +2137,61 @@ function showIntro(page) {
     $("mSolo").onclick = () => showIntro("solo");
     $("mOn").onclick = () => showIntro("online");
     wireBack();
+  } else if (page === "login") {
+    $("card").innerHTML = `${head}<div class="cap">Giriş</div>
+      <div class="panel box" style="display:grid;gap:12px;max-width:420px">
+        <div class="row" style="gap:12px">${avHtml(ACC.av, ACC.color, 54)}<div><b style="font-size:18px">${esc(ACC.name)}</b><div class="note">Bu hesap şifreli.</div></div></div>
+        <input id="lgPw" type="password" placeholder="Şifre" autocomplete="current-password">
+        <div id="lgErr" class="note" style="color:#ff9a7a;min-height:1.2em"></div>
+        <button id="lgOk" class="pri" type="button">Giriş yap</button>
+        <button id="lgGuest" type="button">Misafir olarak devam et<small>Hesaba dokunmadan oyna</small></button>
+        <button id="lgDel" type="button">Şifremi unuttum — hesabı sil</button>
+      </div>`;
+    const go = () => {
+      const pw = $("lgPw").value;
+      if (pwHash(pw, ACC.salt) === ACC.h) { ACC_OK = true; GUEST = false; NET.name = ACC.name; showIntro("menu"); }
+      else { $("lgErr").textContent = "Şifre yanlış."; $("lgPw").select(); }
+    };
+    $("lgOk").onclick = go; $("lgPw").onkeydown = (e) => { if (e.key === "Enter") go(); };
+    $("lgGuest").onclick = () => { GUEST = true; NET.name = "Oyuncu"; showIntro("menu"); };
+    $("lgDel").onclick = () => { if (!confirm("Hesap ve istatistikleri silinsin mi?")) return; ACC = null; ACC_OK = false; GUEST = false; try { localStorage.removeItem(ACC_KEY); } catch (e) { /* yok */ } NET.name = "Oyuncu"; showIntro("menu"); };
+    setTimeout(() => { const i = $("lgPw"); if (i) i.focus(); }, 30);
   } else if (page === "account") {
-    const a = ACC || { name: "", color: SWATCH[0], games: 0, wins: 0 };
+    const a = ACC || { name: "", color: SWATCH[0], games: 0, wins: 0, av: { t: "sym", v: "★" } };
+    let colSel = a.color, avSel = a.av || { t: "sym", v: "★" };
     $("card").innerHTML = `${head}<div class="cap">Hesap</div>
       <div class="panel box" style="display:grid;gap:12px">
-        <div><div class="cap">Oyuncu adı</div><input id="accName" type="text" maxlength="16" placeholder="Adın" value="${esc(a.name)}" autocomplete="off"></div>
+        <div class="row" style="gap:14px"><div id="avPrev"></div><div style="flex:1"><div class="cap">Oyuncu adı</div><input id="accName" type="text" maxlength="16" placeholder="Adın" value="${esc(a.name)}" autocomplete="off"></div></div>
+        <div><div class="cap">Görsel</div><div class="row" id="accSym" style="gap:6px;flex-wrap:wrap">${AVSYM.map((v) => `<button type="button" data-v="${v}" style="width:40px;min-height:40px;padding:0;font-size:20px">${v}</button>`).join("")}<label style="display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:0 12px;min-height:40px;cursor:pointer;background:#241810">Fotoğraf yükle<input id="accPhoto" type="file" accept="image/*" hidden></label></div></div>
         <div><div class="cap">Renk</div><div class="row" id="accCol" style="gap:8px">${SWATCH.map((c) => `<button type="button" data-c="${c}" style="width:38px;min-height:38px;padding:0;border-radius:50%;background:${c};border:3px solid ${c === a.color ? "#fff" : "transparent"}"></button>`).join("")}</div></div>
+        <div><div class="cap">Şifre ${a.h ? "(değiştirmek istemezsen boş bırak)" : ""}</div><div class="two"><input id="accPw" type="password" placeholder="${a.h ? "Yeni şifre" : "Şifre (en az 4 karakter)"}" autocomplete="new-password"><input id="accPw2" type="password" placeholder="Şifre tekrar" autocomplete="new-password"></div></div>
         <div class="stat"><div>Oynanan<b>${a.games || 0}</b></div><div>Zafer<b>${a.wins || 0}</b></div><div>Yenilgi<b>${(a.games || 0) - (a.wins || 0)}</b></div></div>
-        <p class="note">Hesap bu tarayıcıda saklanır; sunucu ya da şifre yoktur. Adın çevrim içi odalarda ve oyunda görünür.</p>
+        <p class="note">Hesap ve şifre yalnızca bu tarayıcıda saklanır (şifre özet olarak, düz yazı değil). Bu bir sunucu hesabı değildir: tarayıcı verisini silersen ya da başka bilgisayara geçersen hesap yoktur; şifre başkasının bu tarayıcıda profilini açmasını engeller. Adın ve görselin çevrim içi odalarda görünür.</p>
+        <div id="accErr" class="note" style="color:#ff9a7a;min-height:1.2em"></div>
         <button id="accSave" class="pri" type="button">${ACC ? "Kaydet" : "Hesap aç"}</button>
-        ${ACC ? `<button id="accDel" type="button">Hesabı sil</button>` : ""}
+        ${ACC ? `<button id="accOut" type="button">Çıkış yap (kilitle)</button><button id="accDel" type="button">Hesabı sil</button>` : ""}
       </div>${back("menu")}`;
-    let colSel = a.color;
-    $("accCol").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; colSel = b.dataset.c; [...$("accCol").children].forEach((x) => { x.style.borderColor = x.dataset.c === colSel ? "#fff" : "transparent"; }); };
-    $("accSave").onclick = () => {
-      const nm = ($("accName").value || "").trim().slice(0, 16);
-      if (!nm) { $("accName").focus(); return; }
-      ACC = { name: nm, color: colSel, games: a.games || 0, wins: a.wins || 0 }; saveJ(ACC_KEY, ACC); NET.name = nm; showIntro("menu");
+    const paint = () => {
+      $("avPrev").innerHTML = avHtml(avSel, colSel, 64);
+      [...$("accSym").querySelectorAll("button")].forEach((x) => { x.style.borderColor = avSel.t === "sym" && avSel.v === x.dataset.v ? "#fff" : ""; });
     };
-    if ($("accDel")) $("accDel").onclick = () => { ACC = null; try { localStorage.removeItem(ACC_KEY); } catch (e) { /* yok */ } NET.name = "Oyuncu"; showIntro("menu"); };
+    paint();
+    $("accSym").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; avSel = { t: "sym", v: b.dataset.v }; paint(); };
+    $("accPhoto").onchange = (e) => { const f = e.target.files && e.target.files[0]; if (!f) return; readPhoto(f, (d) => { if (d) { avSel = { t: "img", v: d }; paint(); } else $("accErr").textContent = "Fotoğraf okunamadı."; }); };
+    $("accCol").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; colSel = b.dataset.c; [...$("accCol").children].forEach((x) => { x.style.borderColor = x.dataset.c === colSel ? "#fff" : "transparent"; }); paint(); };
+    $("accSave").onclick = () => {
+      const nm = ($("accName").value || "").trim().slice(0, 16), pw = $("accPw").value, pw2 = $("accPw2").value, err = (m) => { $("accErr").textContent = m; };
+      if (!nm) { $("accName").focus(); return err("Bir ad yaz."); }
+      let salt = a.salt, h = a.h;
+      if (pw || pw2 || !a.h) {
+        if (pw.length < 4) return err("Şifre en az 4 karakter olmalı.");
+        if (pw !== pw2) return err("İki şifre aynı değil.");
+        salt = Array.from({ length: 4 }, () => Math.random().toString(36).slice(2)).join(""); h = pwHash(pw, salt);
+      }
+      ACC = { name: nm, color: colSel, games: a.games || 0, wins: a.wins || 0, av: avSel, salt, h }; saveJ(ACC_KEY, ACC); ACC_OK = true; GUEST = false; NET.name = nm; showIntro("menu");
+    };
+    if ($("accOut")) $("accOut").onclick = () => { ACC_OK = false; GUEST = false; NET.name = "Oyuncu"; showIntro("menu"); };
+    if ($("accDel")) $("accDel").onclick = () => { if (!confirm("Hesap ve istatistikleri silinsin mi?")) return; ACC = null; ACC_OK = false; try { localStorage.removeItem(ACC_KEY); } catch (e) { /* yok */ } NET.name = "Oyuncu"; showIntro("menu"); };
     wireBack();
   } else if (page === "settings") {
     $("card").innerHTML = `${inGame ? `<h3>Ayarlar</h3>` : `${head}<div class="cap">Ayarlar</div>`}
@@ -1991,7 +2252,7 @@ function showIntro(page) {
 function startSolo() {
   newGame(selectedDiff, [selectedCty], fogOn, selectedLimit);
   ME = selectedCty; NET.role = "solo";
-  S.names[ME] = (ACC && ACC.name) || "Sen";
+  S.names[ME] = (accOn() && ACC.name) || "Sen";
   $("overlay").hidden = true; resize(); goHome(); saveGame(); render(); showTutorial(false);
 }
 function showEnd() {
@@ -2003,7 +2264,7 @@ function showEnd() {
     <p>${S.why || ""}</p>
     <button id="goBtn" class="pri" type="button">Ana menü</button>`;
   try { if (NET.role === "solo") localStorage.removeItem(SAVE_KEY); } catch (e) { /* yok */ }
-  if (ACC && !S.rec) { S.rec = 1; ACC.games = (ACC.games || 0) + 1; if (win) ACC.wins = (ACC.wins || 0) + 1; saveJ(ACC_KEY, ACC); }
+  if (accOn() && !S.rec) { S.rec = 1; ACC.games = (ACC.games || 0) + 1; if (win) ACC.wins = (ACC.wins || 0) + 1; saveJ(ACC_KEY, ACC); }
   $("goBtn").onclick = () => showIntro();
 }
 
@@ -2156,12 +2417,12 @@ async function hostRoom(forceP2P) {
   if (!t) { netMsg(NO_ROOM, true); return; }
   closeNet(true);
   NET.t = t; NET.role = "host"; NET.cid = mkCid(); NET.code = code;
-  L = { code, diff: selectedDiff, fog: false, limit: selectedLimit, timer: 0, started: false, players: [{ cid: NET.cid, name: NET.name, cty: -1 }] };
+  L = { code, diff: selectedDiff, fog: false, limit: selectedLimit, timer: 0, started: false, players: [{ cid: NET.cid, name: NET.name, cty: -1, av: myAv() }] };
   t.on("hello", (d) => {
     if (!L || L.started || !d || !d.cid) return;
     if (!L.players.some((p) => p.cid === d.cid)) {
       if (L.players.length >= 6) { t.emit("lobby", { ...L, full: d.cid }); return; }
-      L.players.push({ cid: d.cid, name: String(d.name || "Oyuncu").slice(0, 16), cty: -1 });
+      L.players.push({ cid: d.cid, name: String(d.name || "Oyuncu").slice(0, 16), cty: -1, av: cleanAv(d.av) });
     }
     t.emit("lobby", L); lobbyParts();
   });
@@ -2249,7 +2510,7 @@ function joinWith(t, code) {
     const first = !L; L = d;
     if (first) showLobby(); else lobbyParts();
   });
-  const hello = () => { if (!L && NET.t === t) t.emit("hello", { cid: NET.cid, name: NET.name }); };
+  const hello = () => { if (!L && NET.t === t) t.emit("hello", { cid: NET.cid, name: NET.name, av: myAv() }); };
   hello();
   const iv = setInterval(() => { if (L || NET.t !== t) { clearInterval(iv); return; } hello(); }, 2000);
   if (t.kind === "p2p") t.on("p2pdown", () => { if (NET.t === t && !S?.over) { LOG = "Oda sahibiyle bağlantı koptu."; const e = $("netStat"); if (e) netMsg("Oda sahibiyle bağlantı koptu.", true); render(); } });
@@ -2258,7 +2519,7 @@ function joinWith(t, code) {
 function lobbyTaken() { return new Set((L ? L.players : []).filter((p) => p.cid !== NET.cid && p.cty >= 0).map((p) => p.cty)); }
 function lobbyParts() {
   if (!L || !$("plist")) return;
-  $("plist").innerHTML = L.players.map((p) => `<div class="pl-row"><span>${esc(p.name)}${p.cid === NET.cid ? " (sen)" : ""}${L.players[0].cid === p.cid ? " · oda sahibi" : ""}</span><span>${p.cty >= 0 ? CN[p.cty] : "ülke seçmedi"}</span></div>`).join("");
+  $("plist").innerHTML = L.players.map((p) => `<div class="pl-row"><span>${avHtml(p.av, p.av && p.av.c, 24)} ${esc(p.name)}${p.cid === NET.cid ? " (sen)" : ""}${L.players[0].cid === p.cid ? " · oda sahibi" : ""}</span><span>${p.cty >= 0 ? CN[p.cty] : "ülke seçmedi"}</span></div>`).join("");
   const taken = lobbyTaken();
   $("ctyList").querySelectorAll("button.cty").forEach((b) => { b.disabled = taken.has(+b.dataset.f); });
   if (NET.role === "host" && $("startBtn")) $("startBtn").disabled = !L.players.every((p) => p.cty >= 0);

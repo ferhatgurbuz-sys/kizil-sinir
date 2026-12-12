@@ -30,3 +30,18 @@ Esc seçimi bırakır.
 
 Çevrim içi odada oda sahibi lobide "Tur süresi" seçebilir (30/60/90 sn). Süre dolunca
 hazır olmayan oyuncular otomatik hazır sayılır ve tur ilerler. Üst çubukta süre ve ping görünür.
+
+Asker ve silahlar:
+  Her eyalet 500 askerle başlar; bir eyalette en çok 300.000 asker olur. 10 asker = 1 altın.
+  Eyalet panelindeki "Silah deposu"ndan tank (50 altın, ordunla birlikte gider), savaş uçağı (60),
+  savaş gemisi (80, yalnız kıyıdan kıyıya), füze (90) ve nükleer bomba (900) alınır. Silahlar
+  eyalette durur; "Saldır" tuşuna basıp menzildeki düşman eyaletine tıklarsın (savaşta olman gerekir).
+  Her silah türü eyalet başına turda bir kez kullanılır. Nükleer bomba üç gün arayla atılabilir,
+  eyaletteki askerin %97'sini yok eder ve bütün ülkelerin sana olan ilişkisini bozar.
+  Saldırılar animasyonlu ve sesli oynar.
+
+Hesap:
+  Başla ekranındaki Hesap'tan ad, renk, simge ya da fotoğraf ve şifre belirlenir. Hesap yalnızca bu
+  tarayıcıda saklanır (şifre özet olarak). Sunucu hesabı değildir: tarayıcı verisini silersen ya da başka
+  bilgisayara geçersen hesap yoktur. Şifreyi unutursan hesabı silip yenisini açarsın. Görselin çevrim
+  içi odada oyunculara da görünür.
