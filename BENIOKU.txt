@@ -53,6 +53,6 @@ Açılış ve çıkış:
   Oyun içinde Menü -> "Kaydetmeden çık": o oturumdaki ilerleme atılır, oyunu açtığındaki kayıt kalır.
 
 Müzik:
-  İki tarz var (Ayarlar -> Müzik tarzı): "Gerilim" (varsayılan; bozuk bas, ağır davul, karanlık Re Frigiyen
-  tema) ve "Marş" (sakin minör marş). Kodla üretilir. Savaştayken davul, trampet ve pirinç eklenir;
+  Üç tarz var (Ayarlar -> Müzik tarzı): "Korku" (varsayılan; alçak dron, kalp atışı, müzik kutusu,
+  çığlık ve fısıltı), "Gerilim" (bozuk bas, ağır davul) ve "Marş" (sakin minör marş). Kodla üretilir. Savaştayken davul, trampet ve pirinç eklenir;
   barışta daha sakin çalar. M tuşu ya da Ayarlar -> Müzik ile açılıp kapanır. Tarayıcı ilk tıklamaya kadar sesi engelleyebilir.
