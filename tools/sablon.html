@@ -2808,7 +2808,7 @@ function splashMusic() {
 function showSplash(done) {
   const el = $("splash"), cvs = $("splCv"), g = cvs.getContext("2d"), hint = $("splHint");
   el.hidden = false;
-  const DUR = 10.6; let fin = false, raf = 0, t0 = performance.now(), gestured = false, dpr = 1, W = 0, H = 0, maps = null;
+  const DUR = 10.6; let fin = false, raf = 0, t0 = performance.now(), started = false, gestured = false, dpr = 1, W = 0, H = 0, maps = null;
   const em = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), s: 0.3 + Math.random(), r: 0.6 + Math.random() * 1.8, ph: Math.random() * 7 }));
   const ensureMaps = () => {
     dpr = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; cvs.width = Math.round(W * dpr); cvs.height = Math.round(H * dpr);
@@ -2822,16 +2822,15 @@ function showSplash(done) {
   ensureMaps();
   const startMusic = () => { if (!ST.sound || !AC || AC.state !== "running") return; try { splMusic && splMusic.stop(); splMusic = splashMusic(); } catch (e) { splMusic = null; } };
   const tryAudio = () => { if (!ST.sound) return; try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume().catch(() => {}); } catch (e) { /* ses yok */ } };
-  tryAudio(); setTimeout(() => { if (fin) return; if (AC && AC.state === "running") startMusic(); else if (ST.sound) hint.hidden = false; }, 220);
   const finish = () => {
     if (fin) return; fin = true; cancelAnimationFrame(raf); if (splMusic) { splMusic.stop(); splMusic = null; }
     removeEventListener("keydown", onKey, true); removeEventListener("resize", ensureMaps); $("splSkip").onclick = null; el.onpointerdown = null;
     el.hidden = true; hint.hidden = true; done();
   };
   const onGesture = () => {
-    if (ST.sound && !gestured && AC && AC.state !== "running") {
-      gestured = true; hint.hidden = true;
-      AC.resume().then(() => { t0 = performance.now(); startMusic(); }).catch(finish);
+    if (!started) {
+      started = true; tryAudio(); t0 = performance.now();
+      if (ST.sound && AC) { if (AC.state === "running") startMusic(); else AC.resume().then(() => startMusic()).catch(() => {}); }
     } else finish();
   };
   const onKey = (e) => { if (e.key === "Escape") { e.preventDefault(); finish(); } else if (!e.repeat && !["Shift", "Control", "Alt", "Meta"].includes(e.key)) { e.preventDefault(); onGesture(); } };
@@ -2841,6 +2840,14 @@ function showSplash(done) {
   const ease = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3), cl = (x) => Math.min(1, Math.max(0, x));
   const frame = () => {
     if (fin) return;
+    if (!started) {
+      const w0 = W, h0 = H, tt = performance.now() / 1000; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalAlpha = 1; g.fillStyle = "#0a0503"; g.fillRect(0, 0, w0, h0);
+      const gl0 = g.createRadialGradient(w0 / 2, h0 / 2, 0, w0 / 2, h0 / 2, Math.max(w0, h0) * 0.5); gl0.addColorStop(0, "rgba(120,24,12,.22)"); gl0.addColorStop(1, "rgba(10,5,3,0)"); g.fillStyle = gl0; g.fillRect(0, 0, w0, h0);
+      g.fillStyle = "#ff7a40"; for (const e of em) { const y = ((e.y - tt * 0.03 * e.s) % 1 + 1) % 1; g.globalAlpha = 0.15 + 0.3 * Math.abs(Math.sin(tt * e.s + e.ph)); g.beginPath(); g.arc(e.x * w0, y * h0, e.r, 0, 7); g.fill(); }
+      g.globalAlpha = 0.45 + 0.4 * Math.sin(tt * 2.2); g.fillStyle = "#c9694f"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = `700 ${Math.max(15, Math.min(w0 * 0.022, 24))}px "Archivo","Segoe UI",sans-serif`; g.letterSpacing = "0.35em";
+      g.fillText("BAŞLAMAK İÇİN TIKLA", w0 / 2, h0 / 2); g.globalAlpha = 1;
+      raf = requestAnimationFrame(frame); return;
+    }
     const T = (performance.now() - t0) / 1000;
     if (T > DUR) { finish(); return; }
     const w = W, h = H, S0 = dpr;

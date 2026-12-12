@@ -47,9 +47,9 @@ Hesap:
   içi odada oyunculara da görünür.
 
 Açılış ve çıkış:
-  Oyun açılınca HGA YAPIMCILIK açılış animasyonu ve müziği oynar (Geç tuşu ya da Esc ile atlanır).
-  Tarayıcılar sesi otomatik açmayabilir: o zaman "Sesi açmak için bir yere tıkla" yazar, tıklayınca
-  animasyon müzikle baştan başlar. Ses ayarını Ayarlar'dan kapatırsan müzik çalmaz.
+  Oyun açılınca önce "Başlamak için tıkla" yazan karanlık bir ekran gelir. Tıklayınca (ya da bir tuşa
+  basınca) HGA YAPIMCILIK animasyonu müzikle başlar; ikinci tıklama ya da Geç tuşu/Esc atlar.
+  Ses ayarını Ayarlar'dan kapatırsan müzik çalmaz.
   Oyun içinde Menü -> "Kaydetmeden çık": o oturumdaki ilerleme atılır, oyunu açtığındaki kayıt kalır.
 
 Müzik:
