@@ -336,7 +336,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 const loadJ = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || "null") ?? d; } catch (e) { return d; } };
 const saveJ = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* yok */ } };
 let ACC = loadJ(ACC_KEY, null);
-const ST = Object.assign({ paper: true, lines: true, cities: true, troops: true, names: true, sound: true, music: true }, loadJ(SET_KEY, {}));
+const ST = Object.assign({ paper: true, lines: true, cities: true, troops: true, names: true, sound: true, music: true, mstyle: 0 }, loadJ(SET_KEY, {}));
 let ACC_OK = false, GUEST = false;
 const accOn = () => !!ACC && (!ACC.h || ACC_OK);
 const NET = { role: "solo", t: null, cid: null, code: "", name: (ACC && !ACC.h && ACC.name) || "Oyuncu" };
@@ -2206,9 +2206,10 @@ function showIntro(page) {
     wireBack();
   } else if (page === "settings") {
     $("card").innerHTML = `${inGame ? `<h3>Ayarlar</h3>` : `${head}<div class="cap">Ayarlar</div>`}
-      <div class="panel box">${SETS.map(([k, t, d]) => `<div class="row" style="justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)"><div><b>${t}</b><div class="note">${d}</div></div><button type="button" data-k="${k}" aria-pressed="${ST[k]}" style="min-width:74px">${ST[k] ? "Açık" : "Kapalı"}</button></div>`).join("")}</div>
+      <div class="panel box">${SETS.map(([k, t, d]) => `<div class="row" style="justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)"><div><b>${t}</b><div class="note">${d}</div></div><button type="button" data-k="${k}" aria-pressed="${ST[k]}" style="min-width:74px">${ST[k] ? "Açık" : "Kapalı"}</button></div>`).join("")}<div class="row" style="justify-content:space-between;padding:9px 0"><div><b>Müzik tarzı</b><div class="note">Gerilim: sert ve karanlık savaş müziği. Marş: sakin minör marş.</div></div><button type="button" id="mStyle" style="min-width:110px">${(ST.mstyle | 0) === 1 ? "Marş" : "Gerilim"}</button></div></div>
       ${inGame ? `<button id="resumeBtn" class="pri" type="button" style="min-height:52px">Oyuna dön</button><button id="toMenu" type="button">Ana menüye dön${NET.role === "solo" ? " (oyun kaydedilir)" : " (odadan ayrılırsın)"}</button>${NET.role === "solo" ? `<button id="noSave" type="button" style="border-color:#7a2c1c">Kaydetmeden çık<small>Bu oturumdaki ilerleme atılır, önceki kayıt kalır</small></button>` : ""}` : back("menu")}`;
     $("card").onclick = (e) => {
+      if (e.target.closest("#mStyle")) { ST.mstyle = (ST.mstyle | 0) === 1 ? 0 : 1; saveJ(SET_KEY, ST); e.target.closest("#mStyle").textContent = ST.mstyle === 1 ? "Marş" : "Gerilim"; if (ST.music) musicStart(); return; }
       const b = e.target.closest("button[data-k]"); if (!b) return;
       const k = b.dataset.k; ST[k] = !ST[k]; saveJ(SET_KEY, ST); b.textContent = ST[k] ? "Açık" : "Kapalı"; b.setAttribute("aria-pressed", String(ST[k]));
       if (k === "music") { if (ST.music) musicStart(); else musicStop(); }
@@ -2615,13 +2616,63 @@ function musicSchedule(n, t, war, dest) {
     else tone(mhz(nt), d * SD * 4, "triangle", 0.085, 2400, 0.012);
   }
 }
+/* Stil 0: "Gerilim" - sert, karanlık, ağır davullu savaş müziği (Re Frigiyen) */
+const M2CH = ["Dm", "Eb", "Dm", "Eb", "Dm", "Bb", "A", "A"];
+const M2ROOT = { Dm: 38, Eb: 39, Bb: 46, A: 45 };
+const M2MEL = [[[0, 74, 0.5], [3, 75, 0.5], [6, 74, 0.5], [8, 72, 1], [12, 69, 1]], [[0, 75, 0.5], [3, 77, 0.5], [6, 75, 0.5], [8, 74, 1], [12, 70, 1]], [[0, 74, 0.5], [3, 75, 0.5], [6, 77, 0.5], [8, 79, 1], [12, 77, 0.5], [14, 75, 0.5]], [[0, 75, 1], [4, 74, 0.5], [6, 72, 0.5], [8, 70, 2]], [[0, 74, 0.5], [3, 75, 0.5], [6, 74, 0.5], [8, 72, 1], [12, 69, 1]], [[0, 77, 0.5], [3, 74, 0.5], [6, 70, 0.5], [8, 74, 1], [12, 77, 1]], [[0, 76, 0.5], [3, 73, 0.5], [6, 76, 0.5], [8, 81, 1], [12, 80, 1]], [[0, 81, 0.5], [2, 81, 0.5], [4, 81, 0.5], [6, 80, 0.5], [8, 81, 0.25], [10, 80, 0.25], [12, 81, 0.25], [14, 80, 0.25]]];
+function musicSchedule2(n, t, war, dest) {
+  const bar = Math.floor(n / 16) % 8, s = n % 16, nm = M2CH[bar], r = M2ROOT[nm], SD = 60 / MUS.BPM / 4, BD = SD * 16;
+  if (!dest._ws) { const w = AC.createWaveShaper(), c = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 512 - 1; c[i] = Math.tanh(x * 6); } w.curve = c; w.oversample = "2x"; const gg = AC.createGain(); gg.gain.value = 0.5; w.connect(gg); gg.connect(dest); dest._ws = w; }
+  const tone = (f, d, type, v, lp, att, f2, to) => {
+    const o = AC.createOscillator(), g = AC.createGain(), fl = AC.createBiquadFilter(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+    fl.type = "lowpass"; fl.frequency.value = lp; att = att || 0.01;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + att); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(fl); fl.connect(g); g.connect(to || dest); o.start(t); o.stop(t + d + 0.05);
+  };
+  const noise = (d, v, hp, to) => {
+    const len = Math.floor(AC.sampleRate * d), b = AC.createBuffer(1, len, AC.sampleRate), x = b.getChannelData(0);
+    for (let i = 0; i < len; i++) x[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2);
+    const sr = AC.createBufferSource(), g = AC.createGain(), fl = AC.createBiquadFilter(); sr.buffer = b; fl.type = "highpass"; fl.frequency.value = hp; g.gain.value = v; sr.connect(fl); fl.connect(g); g.connect(to || dest); sr.start(t);
+  };
+  const kick = (v) => { tone(130, 0.3, "sine", v, 800, 0.003, 38); noise(0.03, v * 0.25, 2500); };
+  const tom = (f, v) => { tone(f, 0.45, "sine", v, 500, 0.005, f * 0.55); noise(0.05, v * 0.2, 800); };
+  /* bas: bozuk testere ostinatosu, 16'lıklar */
+  const bassOn = war ? [0, 2, 3, 4, 6, 8, 10, 11, 12, 14] : [0, 3, 6, 8, 11, 14];
+  if (bassOn.includes(s)) tone(mhz(r - (s === 7 || s === 15 ? 0 : 0)), SD * 1.6, "sawtooth", war ? 0.4 : 0.3, war ? 420 : 300, 0.004, null, dest._ws);
+  if (war && (s === 7 || s === 15)) tone(mhz(r + 12), SD * 1.2, "sawtooth", 0.22, 600, 0.004, null, dest._ws);
+  /* davullar */
+  if (s === 0) { kick(0.5); tone(mhz(r - 12), BD * 0.55, "sine", 0.4, 200, 0.01); }
+  if (s === 4 || s === 8 || s === 12) kick(war ? 0.42 : 0.3);
+  if (war && (s === 14 || s === 15) && bar % 2 === 1) kick(0.3);
+  if (war && (s === 4 || s === 12)) { noise(0.2, 0.3, 1200); tone(190, 0.12, "triangle", 0.12, 1500); }
+  if (war && (s === 2 || s === 10)) tom(95, 0.3);
+  if (war && s === 6) tom(75, 0.22);
+  if (!war && (s === 4 || s === 12)) noise(0.08, 0.05, 3000);
+  if (war ? true : s % 2 === 0) noise(0.04, s % 4 === 2 ? 0.045 : 0.02, 7000);
+  if (bar === 7 && s >= 8) { noise(0.1, war ? 0.1 + (s - 8) * 0.03 : 0.04, 1800); if (war) tom(120 - (s - 8) * 4, 0.22); }
+  /* gergin fon: yarım ton sürtüşmesi + yükselen çığlık */
+  if (s === 0) {
+    for (const m of [r + 12, r + 13, r + 19]) for (const dt of [-9, 9]) { const o = AC.createOscillator(), g = AC.createGain(), fl = AC.createBiquadFilter(); o.type = "sawtooth"; o.frequency.value = mhz(m); o.detune.value = dt; fl.type = "lowpass"; fl.frequency.setValueAtTime(500, t); fl.frequency.exponentialRampToValueAtTime(1400, t + BD * 0.9); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(war ? 0.022 : 0.016, t + BD * 0.5); g.gain.exponentialRampToValueAtTime(0.0001, t + BD); o.connect(fl); fl.connect(g); g.connect(dest); o.start(t); o.stop(t + BD + 0.05); }
+    if (bar === 3 || bar === 7) tone(160, BD, "sawtooth", war ? 0.05 : 0.03, 3000, BD * 0.8, 1700);
+  }
+  /* pirinç vuruşları */
+  if (war && [0, 3, 6].includes(s) && bar % 2 === 0) { tone(mhz(r + 12), SD * 1.3, "sawtooth", 0.06, 1300, 0.02); tone(mhz(r + 19), SD * 1.3, "sawtooth", 0.05, 1300, 0.02); }
+  /* ana tema */
+  for (const [st, nt, d] of M2MEL[bar]) if (st === s) {
+    tone(mhz(nt), d * SD * 4, "sawtooth", war ? 0.075 : 0.05, war ? 2200 : 1500, 0.02);
+    tone(mhz(nt) * 1.006, d * SD * 4, "sawtooth", war ? 0.05 : 0.03, 1800, 0.02);
+    if (war) tone(mhz(nt - 12), d * SD * 4, "square", 0.04, 900, 0.02);
+  }
+}
+const musicBPM = () => ((ST.mstyle | 0) === 1 ? 84 : 108);
 function musicTick() {
   if (!AC) return;
   if (!ST.music || document.hidden || !$("splash").hidden || AC.state !== "running") { MUS.next = Math.max(MUS.next, AC.currentTime + 0.12); return; }
-  const SD = 60 / MUS.BPM / 4;
+  const sty = ST.mstyle | 0; if (MUS.sty !== sty) { MUS.sty = sty; MUS.step = 0; }
+  MUS.BPM = musicBPM(); const SD = 60 / MUS.BPM / 4;
   while (MUS.next < AC.currentTime + 0.4) {
     if (MUS.step % 16 === 0) MUS.war = !!(S && S.humans && !S.over && warsOf(ME).length);
-    musicSchedule(MUS.step, MUS.next, MUS.war, MUS.out); MUS.next += SD; MUS.step++;
+    ((ST.mstyle | 0) === 1 ? musicSchedule : musicSchedule2)(MUS.step, MUS.next, MUS.war, MUS.out); MUS.next += SD; MUS.step++;
   }
 }
 function musicStart() {

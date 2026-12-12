@@ -53,6 +53,6 @@ Açılış ve çıkış:
   Oyun içinde Menü -> "Kaydetmeden çık": o oturumdaki ilerleme atılır, oyunu açtığındaki kayıt kalır.
 
 Müzik:
-  Oyunda "Kızıl Sınır Marşı" adlı arka plan şarkısı çalar (kodla üretilir, ~23 sn döngü, minör marş).
-  Savaştayken trampet, sert davul ve pirinç eklenir; barışta sakin çalar. M tuşu ya da
-  Ayarlar -> Müzik ile açılıp kapanır. Tarayıcı ilk tıklamaya kadar sesi engelleyebilir.
+  İki tarz var (Ayarlar -> Müzik tarzı): "Gerilim" (varsayılan; bozuk bas, ağır davul, karanlık Re Frigiyen
+  tema) ve "Marş" (sakin minör marş). Kodla üretilir. Savaştayken davul, trampet ve pirinç eklenir;
+  barışta daha sakin çalar. M tuşu ya da Ayarlar -> Müzik ile açılıp kapanır. Tarayıcı ilk tıklamaya kadar sesi engelleyebilir.
