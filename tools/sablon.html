@@ -310,7 +310,7 @@ const WIN_N = Math.ceil(N * 0.25);
 
 const DIFFS = ["Kolay", "Normal", "Zor"], LIMITS = [0, 60, 120, 200];
 const AI_INCOME = [0.7, 1, 1.25], AI_TECH_DAYS = [40, 24, 14];
-const AI_THRESH = [1.7, 1.3, 1.1];
+const AI_THRESH = [1.7, 1.3, 1.1], AI_CAP = 1; /* yapay zekâ bir turda en çok bu kadar eyalet alır */
 const WAR_BASE = [0.008, 0.022, 0.04];
 const BUY_PER = 10, FORT_COST = 100, MAXT = 300000, GIFT = 20, ARMY_SPEED = 2, START_TROOPS = 500, TANK_PW = 450, TANK_DEF = 250, NAVY_RANGE = 60, NAVY_SPEED = 30, TIMERS = [0, 30, 60, 90];
 let CHK = null;
@@ -717,8 +717,9 @@ function aiTurn(c) {
     S.troops[bi] += amt; S.pm[bi] -= amt; S.gold[c] -= troopCost(amt);
   }
   const mine = fr0.slice().sort(() => Math.random() - 0.5);
-  const thr = AI_THRESH[S.diff];
+  const thr = AI_THRESH[S.diff]; let gains = 0;
   for (const i of mine) {
+    if (gains >= AI_CAP) break;
     if (S.owner[i] !== c || S.used[i] || S.troops[i] < 3 || !alive(c)) continue;
     let best = -1, bv = -1;
     for (const n of ADJ[i]) {
@@ -730,7 +731,7 @@ function aiTurn(c) {
       const v = ratio * 0.3 + (cap ? 4 : 0) + (o >= 0 && isHuman(o) ? 0.5 : 0) + (o === -1 ? 0.4 : 0);
       if (v > bv) { bv = v; best = n; }
     }
-    if (best >= 0) { attack(i, best, S.troops[i] - 1, eqGet(i, 0)); S.used[i] = true; }
+    if (best >= 0) { if (attack(i, best, S.troops[i] - 1, eqGet(i, 0))) gains++; S.used[i] = true; }
     if (S.over) return;
   }
   aiArms(c);

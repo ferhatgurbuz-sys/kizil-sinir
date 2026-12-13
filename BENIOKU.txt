@@ -81,4 +81,5 @@ Senaryolar: Tek oyunculu ve oda ekranında "Senaryo": Serbest dünya, Soğuk Sav
 Ses: Ayarlar'da müzik ve efekt sesi ayrı kaydırıcılarla ayarlanır.
 Dil: Başla ekranındaki "English" tuşu ya da Ayarlar -> Dil. Menüler, paneller ve mesajların çoğu çevrilir; harita
   üzerindeki ülke/eyalet/şehir adları, bazı uzun metinler ve bazı seyrek mesajlar Türkçe kalır (kısmi çeviri).
+Yapay zekâ hız sınırı: her ülke bir turda en çok 1 eyalet fethedebilir.
 Denge: bot-vs-bot ve boşta-oyuncu simülasyonlarıyla ölçüldü (insan oynatılmadı); ayrıntı sohbet raporunda.
