@@ -65,3 +65,20 @@ Kaydırırken yavaşsa harita yazıları geçici olarak gizlenir, durunca geri g
 
 Açılış hızı: harita verisi JSON.parse ile okunur, menü haritası açılış animasyonu bittikten sonra parça parça
 çizilir; böylece ilk açılışta takılma azalır.
+
+--- Yeni (v3) ---
+Teknoloji şartı: silahlar Teknoloji seviyesine bağlı: Tank 1, Gemi 2, Uçak 3, Hava savunma 4, Füze 5,
+  Nükleer bomba 8, Nükleer kalkan 9 (en çok 10). Yetmiyorsa "Al" tuşunda "Tek. N" yazar. Yapay zekâ da
+  gün ilerledikçe araştırma yapar (zorluğa ve ülke büyüklüğüne göre), silahlarını aynı şartlarla alır.
+Savunma silahları: Hava savunma (eyalette durur, gelen her füzeyi 1 birimle düşürür, uçakların bir kısmını vurur)
+  ve Nükleer kalkan (ülke genelinde işler, ülkene atılan nükleer bombayı %65 ihtimalle düşürür; düşürünce
+  kalkan harcanır, bombayı atanın ilişkisi yine de bozulur).
+Ticaret ve ambargo: Diplomasi kartında "Ticaret anlaşması" (ikisinin de geliri +%8, en çok +%32; savaşta durur)
+  ve "Ambargo koy" (hedefin gelirini ambargo başına −%20, en çok −%60 düşürür; ilişkiyi bozar, barışla kalkar).
+Başarımlar: 14 başarım, yalnızca hesap açıksa kaydedilir; Hesap sayfasında listelenir, açılınca ekranda bildirim çıkar.
+Senaryolar: Tek oyunculu ve oda ekranında "Senaryo": Serbest dünya, Soğuk Savaş (iki ittifak bloku, açık savaş yok),
+  Dünya Savaşı arifesi (iki blok, açık cepheler). Modern sınırlarla yaklaşık bir temsildir, tarihî doğruluk iddiası yoktur.
+Ses: Ayarlar'da müzik ve efekt sesi ayrı kaydırıcılarla ayarlanır.
+Dil: Başla ekranındaki "English" tuşu ya da Ayarlar -> Dil. Menüler, paneller ve mesajların çoğu çevrilir; harita
+  üzerindeki ülke/eyalet/şehir adları, bazı uzun metinler ve bazı seyrek mesajlar Türkçe kalır (kısmi çeviri).
+Denge: bot-vs-bot ve boşta-oyuncu simülasyonlarıyla ölçüldü (insan oynatılmadı); ayrıntı sohbet raporunda.
