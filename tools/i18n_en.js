@@ -1,5 +1,14 @@
 /* ---------- English (partial): metin düğümlerini çalışma anında çevirir ---------- */
 const EN_X = {
+  "Ortak dünya": "Shared world", "Ortak dünya açık": "Shared world is open", "Ortak oyuna gir": "Join the shared game", "Başlıyor": "Starting", "Oyunu yöneten:": "Hosted by:", "Hemen başlat": "Start now", "Ayrıl": "Leave",
+  "Şu an açık oyun yok. Sen girersen ortak dünyayı başlatırsın.": "No game is open right now. If you join, you start the shared world.",
+  "Herkes aynı oyunda oynar; oda kurulmaz. Girince boştaki bir ülkeyi seçersin (en fazla 12 oyuncu). Oyun açıksa hemen katılırsın, açık değilse sen başlatırsın. Tur süresi 60 sn.": "Everyone plays in the same game; no rooms are created. When you enter you pick a free country (up to 12 players). If a game is open you join it, otherwise you start it. Turn timer 60 s.",
+  "Ortak dünya aranıyor...": "Looking for the shared world...", "Ortak dünyaya bağlanılıyor...": "Connecting to the shared world...",
+  "Salona bağlanılamadı; internet ya da röle engelli olabilir.": "Could not connect to the lobby; the internet or the relay may be blocked.",
+  "Ülkeni seçtin. Ortak dünya birkaç saniye içinde başlıyor...": "Country chosen. The shared world starts in a few seconds...",
+  "Aynı anda kurulan başka bir ortak dünya bulundu; ona geçiyorsun...": "Another shared world was created at the same time; switching to it...",
+  "Ortak dünyayı sen başlatıyorsun: ülkeni seç, oyun birkaç saniye içinde kendiliğinden başlar. Başkaları salondan aynı oyuna girer ve boştaki bir ülkeyi seçer. Sayfayı açık tut: oyunu senin ekranın yönetir, sen çıkarsan oyun kapanır.": "You are starting the shared world: pick your country and the game starts by itself in a few seconds. Others enter the same game from the lobby and pick a free country. Keep this page open: your screen runs the game, and if you leave it ends.",
+  "Dünyayı yöneten oyuncu yanıt vermedi (kapanmış olabilir).": "The world's host did not respond (it may have closed).",
   "Sohbet": "Chat", "Gazete": "Newspaper", "Diplomasi": "Diplomacy", "Tam ekran": "Fullscreen", "Menü": "Menu", "Ülkem": "My country", "Başkent": "Capital", "Gelişim": "Development", "İstatistik": "Statistics",
   "+ Yakın": "+ Closer", "− Uzak": "− Farther", "Dünya": "World", "Haber akışı": "News feed", "Turu atla": "Skip turn", "Boşluk": "Space", "Sesi açmak için bir yere tıkla": "Click anywhere to enable sound", "Geç ›": "Skip ›",
   "Sıra tabanlı dünya savaşı": "Turn-based world war", "Başla": "Start", "Hesap aç": "Create account", "Ayarlar": "Settings", "Nasıl oynanır": "How to play", "Oyun türü": "Game mode", "Tek oyunculu": "Single player",
@@ -86,7 +95,7 @@ const EN_X = {
   "(gelirin düşer).": "(your income drops).", "Eyaleti seçip": "Select a province and",
   "Hedef eyalet ·": "Target province ·", "Sen ona ambargo uyguluyorsun.": "You are imposing an embargo on it.",
   "Herkese açık salon": "Public lobby", "Genel sohbet, açık odalar; boşta bir ülkeyi seçip herkesle oyna (en fazla 12 oyuncu).": "Global chat and open rooms; pick a free country and play with everyone (up to 12 players).",
-  "sohbet ve oda listesi, salonu açan herkesin görebildiği ortak bir kanaldan geçer (adın ve yazdıkların dahil, kimse sınırlamaz). Oyun içi veriler ise oyuncular arasında doğrudan bağlantıyla taşınır. Her giren, kimsenin almadığı bir ülkeyi seçip odaya girer; oyun sürerken de katılabilirsin.": "chat and the room list go through a shared channel that anyone opening the lobby can read (your name and messages included, nobody moderates it). In-game data travels directly between players. Everyone who enters picks a country nobody has taken; you can also join while a game is running.",
+  "sohbet ve ortak dünya bilgisi, salonu açan herkesin görebildiği ortak bir kanaldan geçer (adın ve yazdıkların dahil, kimse sınırlamaz). Oyun içi veriler ise oyuncular arasında doğrudan bağlantıyla taşınır. Her giren, kimsenin almadığı bir ülkeyi seçip ortak oyuna girer; oyun sürerken de katılabilirsin.": "chat and the shared-world info go through a shared channel that anyone opening the lobby can read (your name and messages included, nobody moderates it). In-game data travels directly between players. Everyone who enters picks a country nobody has taken; you can also join while a game is running.",
   "Herkese açık:": "Public:", "Salona bağlanılıyor...": "Connecting to the lobby...", "Salona bağlısın.": "You are connected to the lobby.", "Salona bağlanılamadı, yeniden deneniyor... (internet ya da röle engelli olabilir)": "Could not connect to the lobby, retrying... (internet or relay may be blocked)",
   "Açık odalar": "Open rooms", "Herkese açık oda kur": "Create public room", "Genel sohbet": "Global chat", "Gönder": "Send", "Henüz mesaj yok. İlk mesajı sen yaz.": "No messages yet. Write the first one.", "Şu an açık oda yok. İlk odayı sen kur.": "No open rooms right now. Create the first one.",
   "Katıl ve ülke seç": "Join and pick a country", "Odayı kurunca ülkeni seç; başkaları listeden katılır, her biri boştaki bir ülkeyi seçer (en fazla 12 oyuncu). Tur süresi 60 sn olarak başlar.": "After creating the room pick your country; others join from the list, each picking a free country (up to 12 players). The turn timer starts at 60 s.",
@@ -97,6 +106,7 @@ const EN_X = {
   "Başla ›": "Start ›", "Sürükle ›": "Drag ›", "Seçili": "Selected", "Seçili ülke": "Selected country"
 };
 const EN_P = [
+  [/^(\d+)\/(\d+) oyuncu$/u, "$1/$2 players"],
   [/^(\d+(?:[.,]\d+)?) ?([MB])? nüfus · (\d+) eyalet$/u, (m, a, u, n) => `${enNum(a)}${u ? (u === "B" ? "k" : " M") : ""} pop. · ${n} provinces`],
   [/^(\d+(?:[.,]\d+)?) ?([MB]) nüfus$/u, (m, a, u) => `${enNum(a)}${u === "B" ? "k" : " M"} pop.`],
   [/^(\d+(?:[.,]\d+)?) ?([MB])$/u, (m, a, u) => `${enNum(a)}${u === "B" ? "k" : " M"}`],
@@ -159,7 +169,7 @@ function trEn(s) {
   return r === undefined ? s : lead + r + tail;
 }
 const I18N = { orig: new WeakMap(), cur: new WeakMap(), attr: new WeakMap(), obs: null };
-const NOTR = "script,style,textarea,[translate=no],#chatLog,#slChat,.slm,#slRooms b";
+const NOTR = "script,style,textarea,[translate=no],#chatLog .m,.slm";
 /* Tüm diller: Türkçe ve English elle çevrili; diğerleri tarayıcının yerleşik (cihaz içi) Translator özelliğiyle */
 const LANGS = [["tr", "Türkçe"], ["en", "English"], ["ar", "العربية"], ["az", "Azərbaycanca"], ["bg", "Български"], ["bn", "বাংলা"], ["ca", "Català"], ["cs", "Čeština"], ["da", "Dansk"], ["de", "Deutsch"], ["el", "Ελληνικά"], ["es", "Español"], ["et", "Eesti"], ["fa", "فارسی"], ["fi", "Suomi"], ["fr", "Français"], ["he", "עברית"], ["hi", "हिन्दी"], ["hr", "Hrvatski"], ["hu", "Magyar"], ["id", "Bahasa Indonesia"], ["it", "Italiano"], ["ja", "日本語"], ["kk", "Қазақша"], ["ko", "한국어"], ["lt", "Lietuvių"], ["lv", "Latviešu"], ["ms", "Bahasa Melayu"], ["nl", "Nederlands"], ["no", "Norsk"], ["pl", "Polski"], ["pt", "Português"], ["ro", "Română"], ["ru", "Русский"], ["sk", "Slovenčina"], ["sl", "Slovenščina"], ["sr", "Српски"], ["sv", "Svenska"], ["sw", "Kiswahili"], ["ta", "தமிழ்"], ["te", "తెలుగు"], ["th", "ไทย"], ["uk", "Українська"], ["ur", "اردو"], ["vi", "Tiếng Việt"], ["zh", "中文 (简体)"], ["zh-Hant", "中文 (繁體)"]];
 const TX = { tr: null, lang: "", cache: {}, q: new Map(), run: 0, bad: new Set(), tok: 0, note: "", sv: 0, wait: false };

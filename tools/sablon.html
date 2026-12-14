@@ -219,7 +219,7 @@ button.on{background:var(--ink);color:#2a1c13;border-color:var(--ink)}
 <div class="ov dim" id="newsOv" hidden><div class="card" id="newsCard" style="max-width:900px"></div></div>
 <div class="ov dim" id="statOv" hidden><div class="card" id="statCard" style="max-width:980px;width:min(980px,96vw);max-height:92vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px"></div></div>
 <div class="ov dim" id="tutOv" hidden><div class="card" id="tutCard" style="max-width:640px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:22px"></div></div>
-<div id="chat" hidden><div id="chatLog" translate="no"></div><input id="chatIn" type="text" maxlength="200" placeholder="Mesaj yaz, Enter ile gönder" autocomplete="off"></div>
+<div id="chat" hidden><div id="chatLog"></div><input id="chatIn" type="text" maxlength="200" placeholder="Mesaj yaz, Enter ile gönder" autocomplete="off"></div>
 <div class="ov dim" id="devOv" hidden><div class="card" id="devCard" style="max-width:860px"></div></div>
 
 <script>
@@ -2583,7 +2583,7 @@ async function p2pAnswer(inviteTxt) {
 }
 function closeNet(quiet) {
   if (NET.t) { try { if (!quiet) NET.t.emit("bye", { cid: NET.cid }); NET.t.leave(); } catch (e) { /* yok */ } }
-  pubStop(); NET.t = null; NET.role = "solo"; L = null; LATE = null;
+  clearTimeout(WAUTO); pubStop(); NET.t = null; NET.role = "solo"; L = null; LATE = null;
 }
 const mkCid = () => Math.random().toString(36).slice(2, 8);
 const netMsg = (t, err) => { const e = $("netStat"); if (e) e.innerHTML = err ? `<span class="err">${t}</span>` : t; };
@@ -2623,7 +2623,7 @@ async function hostRoom(forceP2P, pub) {
   if (!t) { netMsg(NO_ROOM, true); return; }
   closeNet(true);
   NET.t = t; NET.role = "host"; NET.cid = mkCid(); NET.code = code;
-  L = { code, diff: selectedDiff, scn: selectedScn, fog: false, limit: selectedLimit, timer: pub ? 2 : 0, pub: !!pub, max: pub ? PUBMAX : 6, started: false, players: [{ cid: NET.cid, name: NET.name, cty: -1, av: myAv() }] };
+  L = { code, diff: pub ? 1 : selectedDiff, scn: pub ? 0 : selectedScn, fog: false, limit: pub ? 0 : selectedLimit, timer: pub ? 2 : 0, pub: !!pub, max: pub ? PUBMAX : 6, started: false, players: [{ cid: NET.cid, name: NET.name, cty: -1, av: myAv() }] };
   t.on("late", (d) => lateJoin(d));
   t.on("hello", (d) => {
     if (L && L.started && L.pub && d && d.cid && S && S.players[d.cid] === undefined) { if (!PUB.hello.has(d.cid)) { PUB.hello.add(d.cid); broadcastState(null, null); } return; }
@@ -2737,8 +2737,16 @@ function lobbyParts() {
   $("plist").innerHTML = L.players.map((p) => `<div class="pl-row"><span>${avHtml(p.av, p.av && p.av.c, 24)} ${esc(p.name)}${p.cid === NET.cid ? " (sen)" : ""}${L.players[0].cid === p.cid ? " · oda sahibi" : ""}</span><span>${p.cty >= 0 ? CN[p.cty] : "ülke seçmedi"}</span></div>`).join("");
   const taken = lobbyTaken();
   $("ctyList").querySelectorAll("button.cty").forEach((b) => { b.disabled = taken.has(+b.dataset.f); });
-  if (NET.role === "host" && $("startBtn")) $("startBtn").disabled = !L.players.every((p) => p.cty >= 0);
+  if (NET.role === "host" && $("startBtn")) { const me0 = L.players.find((p) => p.cid === NET.cid); $("startBtn").disabled = L.pub ? !(me0 && me0.cty >= 0) : !L.players.every((p) => p.cty >= 0); }
   if (NET.role === "host") pubAnnounce();
+}
+let WAUTO = 0;
+/* Ortak dünya: ev sahibi ülkesini seçince, aynı anda kurulan başka dünya var mı diye birkaç sn bekleyip oyunu başlatır */
+function worldAutoStart() {
+  clearTimeout(WAUTO);
+  const wait = Math.max(400, 10000 - (Date.now() - (PUB.t0 || Date.now())));
+  netMsg("Ülkeni seçtin. Ortak dünya birkaç saniye içinde başlıyor...");
+  WAUTO = setTimeout(() => { const b = $("startBtn"); if (L && L.pub && !L.started && b && !b.disabled) b.click(); }, wait);
 }
 function showLobby() {
   $("overlay").hidden = false;
@@ -2746,12 +2754,12 @@ function showLobby() {
   const mine = L.players.find((p) => p.cid === NET.cid);
   selectedCty = mine && mine.cty >= 0 ? mine.cty : -1;
   $("card").innerHTML = `
-    <div class="cap">Online oda</div>
-    <div class="code" aria-label="Oda kodu">${esc(L.code)}</div>
-    <p class="note">${host ? (L.pub ? "Bu oda <b>herkese açık salonda</b> listelendi; başkaları listeden katılır. Sayfayı açık tut: oyunu senin ekranın yönetir. Oyun başladıktan sonra da yeni oyuncular boş bir ülke seçip girebilir." : "Bu kodu arkadaşlarına ver. Sayfayı açık tut: oyunu senin ekranın yönetir.") : "Ülkeni seç. Oda sahibi başlatınca oyun açılır."}${NET.t && NET.t.kind === "sekme" ? "<br><b>Bu oda sadece bu tarayıcıdaki sekmeler arasında çalışır.</b> Başka bilgisayarlarla oynamak için oyunu sunucu.js ile aç ve arkadaşların senin adresini (" + esc(location.host || "bilgisayar adresi") + ") açsın." : ""}${NET.t && NET.t.kind === "sunucu" ? "<br>Arkadaşların şu adresi açıp <b>Çevrim içi → Odaya katıl</b> demeli: <b>" + esc(location.host) + "</b>" : ""}</p>
+    <div class="cap">${L.pub ? "Ortak dünya" : "Online oda"}</div>
+    ${L.pub ? "" : `<div class="code" aria-label="Oda kodu">${esc(L.code)}</div>`}
+    <p class="note">${host ? (L.pub ? "Ortak dünyayı sen başlatıyorsun: ülkeni seç, oyun birkaç saniye içinde kendiliğinden başlar. Başkaları salondan aynı oyuna girer ve boştaki bir ülkeyi seçer. Sayfayı açık tut: oyunu senin ekranın yönetir, sen çıkarsan oyun kapanır." : "Bu kodu arkadaşlarına ver. Sayfayı açık tut: oyunu senin ekranın yönetir.") : "Ülkeni seç. Oda sahibi başlatınca oyun açılır."}${NET.t && NET.t.kind === "sekme" ? "<br><b>Bu oda sadece bu tarayıcıdaki sekmeler arasında çalışır.</b> Başka bilgisayarlarla oynamak için oyunu sunucu.js ile aç ve arkadaşların senin adresini (" + esc(location.host || "bilgisayar adresi") + ") açsın." : ""}${NET.t && NET.t.kind === "sunucu" ? "<br>Arkadaşların şu adresi açıp <b>Çevrim içi → Odaya katıl</b> demeli: <b>" + esc(location.host) + "</b>" : ""}</p>
     <div class="two">
       <div><div class="cap">Oyuncular (en fazla ${L.max || 6})</div><div id="plist"></div>
-        ${host ? `<div class="cap" style="margin-top:12px">Zorluk</div><div class="seg" id="seg">${DIFFS.map((d, k) => `<button type="button" data-d="${k}" aria-pressed="${k === L.diff}">${d}</button>`).join("")}</div>
+        ${host && !L.pub ? `<div class="cap" style="margin-top:12px">Zorluk</div><div class="seg" id="seg">${DIFFS.map((d, k) => `<button type="button" data-d="${k}" aria-pressed="${k === L.diff}">${d}</button>`).join("")}</div>
         <div class="cap" style="margin-top:12px">Tur sınırı</div><div class="seg" id="limSeg">${LIMITS.map((d, k) => `<button type="button" data-d="${k}" aria-pressed="${k === L.limit}">${d ? d : "Yok"}</button>`).join("")}</div>
         <div class="cap" style="margin-top:12px">Senaryo</div><div class="seg" id="scnSeg">${SCN.map((d, k) => `<button type="button" data-d="${k}" aria-pressed="${k === (L.scn || 0)}">${d.n}</button>`).join("")}</div><div class="note" id="scnNote" style="margin-top:6px">${SCN[L.scn || 0].d}</div>
         <div class="cap" style="margin-top:12px">Savaş sisi</div><div class="seg" id="fogSeg"><button type="button" data-d="0" aria-pressed="${!L.fog}">Kapalı</button><button type="button" data-d="1" aria-pressed="${L.fog}">Açık</button></div>
@@ -2759,30 +2767,34 @@ function showLobby() {
       </div>
       <div id="lobbyBox"><div class="cap">Ülken</div><input id="ctySearch" type="search" placeholder="Ülke ara" autocomplete="off" style="margin-bottom:6px"><div id="ctyList">${ctyButtons("", lobbyTaken())}</div></div>
     </div>
-    ${host ? `<div id="p2pBox"></div><button id="startBtn" class="pri" type="button" disabled style="margin-top:12px">Oyunu başlat</button>` : `<p class="note">Oda sahibinin başlatması bekleniyor...</p>`}
-    <button id="leaveBtn" type="button">Odadan ayrıl</button>`;
+    ${host ? `<div id="p2pBox"></div><button id="startBtn" class="pri" type="button" disabled style="margin-top:12px">${L.pub ? "Hemen başlat" : "Oyunu başlat"}</button>` : `<p class="note">Oda sahibinin başlatması bekleniyor...</p>`}
+    <div id="netStat" class="note"></div><button id="leaveBtn" type="button">${L.pub ? "Ayrıl" : "Odadan ayrıl"}</button>`;
   bindCtyList({ taken: lobbyTaken, fn: (c) => {
-    if (host) { const p = L.players.find((x) => x.cid === NET.cid); if (p && !lobbyTaken().has(c)) { p.cty = c; NET.t.emit("lobby", L); lobbyParts(); } }
+    if (host) { const p = L.players.find((x) => x.cid === NET.cid); if (p && !lobbyTaken().has(c)) { p.cty = c; NET.t.emit("lobby", L); lobbyParts(); if (L.pub) worldAutoStart(); } }
     else NET.t.emit("pick", { cid: NET.cid, cty: c });
   } });
-  if (host) {
+  if (host && !L.pub) {
     segBind("seg", () => L.diff, (v) => { L.diff = v; NET.t.emit("lobby", L); });
     segBind("fogSeg", () => (L.fog ? 1 : 0), (v) => { L.fog = !!v; NET.t.emit("lobby", L); });
     segBind("limSeg", () => L.limit, (v) => { L.limit = v; NET.t.emit("lobby", L); });
     segBind("scnSeg", () => L.scn || 0, (v) => { L.scn = v; $("scnNote").textContent = SCN[v].d; NET.t.emit("lobby", L); });
     segBind("timerSeg", () => L.timer || 0, (v) => { L.timer = v; NET.t.emit("lobby", L); });
+  }
+  if (host) {
     $("startBtn").onclick = () => {
-      if (!L.players.every((p) => p.cty >= 0)) return;
+      clearTimeout(WAUTO);
+      const ps = L.pub ? L.players.filter((p) => p.cty >= 0) : L.players;
+      if (L.pub ? !ps.some((p) => p.cid === NET.cid) : !L.players.every((p) => p.cty >= 0)) return;
       L.started = true;
-      newGame(L.diff, L.players.map((p) => p.cty), L.fog, L.limit, L.scn || 0);
+      newGame(L.diff, ps.map((p) => p.cty), L.fog, L.limit, L.scn || 0);
       S.tmax = TIMERS[L.timer || 0]; tDay = -1; S.pub = !!L.pub;
-      L.players.forEach((p) => { S.players[p.cid] = p.cty; S.names[p.cty] = p.name; });
+      ps.forEach((p) => { S.players[p.cid] = p.cty; S.names[p.cty] = p.name; });
       ME = S.players[NET.cid]; NET.started = true;
       $("overlay").hidden = true; resize(); goHome(); LOG = "Oyun başladı. Kendi eyaletine tıkla.";
       broadcastState(null, null); render(); showTutorial(false); pubAnnounce();
     };
   }
-  $("leaveBtn").onclick = () => { closeNet(false); showIntro("online"); };
+  $("leaveBtn").onclick = () => { const wp = !!L.pub; closeNet(false); showIntro(wp ? "mode" : "online"); };
   lobbyParts();
 }
 /* ---------- Oyun müziği: "Kızıl Sınır Marşı" (kodla üretilir, döngü ~23 sn, savaşta sertleşir) ---------- */

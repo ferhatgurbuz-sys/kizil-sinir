@@ -104,3 +104,13 @@ Yeni (v4): Diller ve sohbet
 - Sohbet duzeltmeleri: Claude odasinda oyun ici sohbet, ping ve gec katilim icin gereken kanallar tanimli degildi (artik tanimli).
   Herkese acik salonda: salondan cikip geri girince kendi mesajlarin artik kayboluyordu (duzeldi); gonderilemeyen mesaj
   "gonderilemedi" diye isaretlenir; baskalarinin mesajinda kisa bir ses calar; sohbet metinleri ceviriden muaftir.
+
+Yeni (v5): Tek ortak dunya (oda kurma yok)
+- Herkese acik salonda artik oda kurulmaz, tek bir "Ortak dunya" vardir. "Ortak oyuna gir" dugmesi:
+  * acik bir ortak oyun varsa dogrudan ona katilir (oyun surerken de), bos bir ulke secersin;
+  * yoksa dunyayi sen baslatirsin: ulkeni secersin, oyun birkac saniye icinde kendiliginden baslar (normal zorluk, serbest dunya,
+    tur sinirsiz, tur suresi 60 sn, en fazla 12 oyuncu). Sonradan girenler ayni oyuna katilir.
+- Iki kisi tam ayni anda "yoktu, ben baslatayim" derse, sonradan kurulan (yalniz basindaysa) digerine gecer.
+- ONEMLI SINIR: dunya, onu baslatan oyuncunun sayfasi acik oldugu surece yasar (oyunu onun ekrani yonetir). O cikarsa/kapatirsa
+  oyun biter, herkesin baglantisi kopar; bir sonraki giren yeni dunya baslatir. Sunucu yoktur, oyun kaydi tutulmaz.
+- Oyuncu cikinca ulkesini yapay zeka devralir.
