@@ -114,3 +114,11 @@ Yeni (v5): Tek ortak dunya (oda kurma yok)
 - ONEMLI SINIR: dunya, onu baslatan oyuncunun sayfasi acik oldugu surece yasar (oyunu onun ekrani yonetir). O cikarsa/kapatirsa
   oyun biter, herkesin baglantisi kopar; bir sonraki giren yeni dunya baslatir. Sunucu yoktur, oyun kaydi tutulmaz.
 - Oyuncu cikinca ulkesini yapay zeka devralir.
+
+Yeni (v6): Zorunlu hesap, yeni oyun ici sarki
+- Hesap acmak artik zorunlu: ilk acilista once hesap formu cikar (ad, gorsel, en az 4 karakterli sifre); hesap olmadan menuye, oyuna ya da
+  salona girilmez. Sifreli hesap kilitliyse giris sayfasi cikar ("Misafir" secenegi kaldirildi). Hesabi silersen yeniden hesap acman istenir.
+  Hesap yalnizca bu tarayicida saklanir (sunucu hesabi degildir); sifre unutulursa tek yol hesabi silmektir.
+- Oyun ici sarki degisti: yeni "Destan" stili (re minor, yayli fon, cello, harp arpeji, taiko davullari ve parlak ana tema; savaste sertlesir)
+  artik varsayilan. Eski stiller (Gergin, Gerilim, Mars) Ayarlar > "Oyun ici muzik tarzi" dugmesiyle secilebilir. Menude Mars calmaya devam eder.
+  NOT: Sarkiyi ben duyamadim; yalnizca cevrimdisi olarak uretip seviye/hata kontrolu yaptim. Begenmezsen soyle, degistirelim.

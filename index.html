@@ -351,7 +351,8 @@ const loadJ = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || "nu
 const saveJ = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* yok */ } };
 let ACC = loadJ(ACC_KEY, null);
 dprCap = loadJ("kizilsinir.dpr.1", 2);
-const ST = Object.assign({ paper: true, lines: true, cities: true, troops: true, names: true, sound: true, music: true, mst: 2, vmusic: 1, vsfx: 1, lang: "tr" }, loadJ(SET_KEY, {}));
+const ST = Object.assign({ paper: true, lines: true, cities: true, troops: true, names: true, sound: true, music: true, mst: 3, vmusic: 1, vsfx: 1, lang: "tr" }, loadJ(SET_KEY, {}));
+if (ST.mver !== 2) { ST.mver = 2; ST.mst = 3; saveJ(SET_KEY, ST); }
 const vol = (k) => { const v = Number(ST[k]); return isFinite(v) ? Math.max(0, Math.min(1, v)) : 1; };
 let SFXG = null;
 const sfxOut = () => { if (!SFXG || SFXG.context !== AC) { SFXG = AC.createGain(); SFXG.connect(AC.destination); } SFXG.gain.value = vol("vsfx"); return SFXG; };
@@ -2279,7 +2280,8 @@ const SWATCH = ["#e5603f", "#f0b24a", "#9fd48a", "#4fb3bf", "#6f8fe0", "#b57edc"
 function showIntro(page) {
   page = page || "menu";
   if (page !== "salon") salonStop();
-  if ((page === "menu" || page === "account") && ACC && ACC.h && !ACC_OK && !(page === "menu" && GUEST)) page = "login";
+  /* hesap zorunlu: hesap yoksa açtır, şifreli hesap kilitliyse giriş iste (oyun içi ayarlar hariç) */
+  if (!(page === "settings" && S)) { if (!ACC) page = "account"; else if (ACC.h && !ACC_OK) page = "login"; }
   const inGame = page === "settings" && !!S;
   if (!inGame) { closeNet(true); S = null; NET.role = "solo"; NET.started = false; $("dip").hidden = true; $("newsOv").hidden = true; $("devOv").hidden = true; }
   $("overlay").hidden = false;
@@ -2330,7 +2332,6 @@ function showIntro(page) {
         <input id="lgPw" type="password" placeholder="Şifre" autocomplete="current-password">
         <div id="lgErr" class="note" style="color:#ff9a7a;min-height:1.2em"></div>
         <button id="lgOk" class="pri" type="button">Giriş yap</button>
-        <button id="lgGuest" type="button">Misafir olarak devam et<small>Hesaba dokunmadan oyna</small></button>
         <button id="lgDel" type="button">Şifremi unuttum — hesabı sil</button>
       </div>`;
     const go = () => {
@@ -2339,13 +2340,12 @@ function showIntro(page) {
       else { $("lgErr").textContent = "Şifre yanlış."; $("lgPw").select(); }
     };
     $("lgOk").onclick = go; $("lgPw").onkeydown = (e) => { if (e.key === "Enter") go(); };
-    $("lgGuest").onclick = () => { GUEST = true; NET.name = "Oyuncu"; showIntro("menu"); };
     $("lgDel").onclick = () => { if (!confirm("Hesap ve istatistikleri silinsin mi?")) return; ACC = null; ACC_OK = false; GUEST = false; try { localStorage.removeItem(ACC_KEY); } catch (e) { /* yok */ } NET.name = "Oyuncu"; showIntro("menu"); };
     setTimeout(() => { const i = $("lgPw"); if (i) i.focus(); }, 30);
   } else if (page === "account") {
     const a = ACC || { name: "", color: SWATCH[0], games: 0, wins: 0, av: { t: "sym", v: "★" } };
     let colSel = a.color, avSel = a.av || { t: "sym", v: "★" };
-    $("card").innerHTML = `${head}<div class="cap">Hesap</div>
+    $("card").innerHTML = `${head}<div class="cap">${ACC ? "Hesap" : "Hesap aç"}</div>${ACC ? "" : `<p class="note" style="margin:0 0 8px">Oynamak için bir hesap açman gerekir: bir ad, bir görsel ve bir şifre seç. Hesap yalnızca bu tarayıcıda saklanır.</p>`}
       <div class="panel box" style="display:grid;gap:12px">
         <div class="row" style="gap:14px"><div id="avPrev"></div><div style="flex:1"><div class="cap">Oyuncu adı</div><input id="accName" type="text" maxlength="16" placeholder="Adın" value="${esc(a.name)}" autocomplete="off"></div></div>
         <div><div class="cap">Görsel</div><div class="row" id="accSym" style="gap:6px;flex-wrap:wrap">${AVSYM.map((v) => `<button type="button" data-v="${v}" style="width:40px;min-height:40px;padding:0;font-size:20px">${v}</button>`).join("")}<label style="display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:0 12px;min-height:40px;cursor:pointer;background:#241810">Fotoğraf yükle<input id="accPhoto" type="file" accept="image/*" hidden></label></div></div>
@@ -2357,7 +2357,7 @@ function showIntro(page) {
         <div id="accErr" class="note" style="color:#ff9a7a;min-height:1.2em"></div>
         <button id="accSave" class="pri" type="button">${ACC ? "Kaydet" : "Hesap aç"}</button>
         ${ACC ? `<button id="accOut" type="button">Çıkış yap (kilitle)</button><button id="accDel" type="button">Hesabı sil</button>` : ""}
-      </div>${back("menu")}`;
+      </div>${ACC ? back("menu") : ""}`;
     const paint = () => {
       $("avPrev").innerHTML = avHtml(avSel, colSel, 64);
       [...$("accSym").querySelectorAll("button")].forEach((x) => { x.style.borderColor = avSel.t === "sym" && avSel.v === x.dataset.v ? "#fff" : ""; });
@@ -2382,7 +2382,7 @@ function showIntro(page) {
     wireBack();
   } else if (page === "settings") {
     $("card").innerHTML = `${inGame ? `<h3>Ayarlar</h3>` : `${head}<div class="cap">Ayarlar</div>`}
-      <div class="panel box">${SETS.map(([k, t, d]) => `<div class="row" style="justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)"><div><b>${t}</b><div class="note">${d}</div></div><button type="button" data-k="${k}" aria-pressed="${ST[k]}" style="min-width:74px">${ST[k] ? "Açık" : "Kapalı"}</button></div>`).join("")}<div class="row" style="justify-content:space-between;padding:9px 0"><div><b>Oyun içi müzik tarzı</b><div class="note">Oyun başlayınca çalar. Gergin: yumuşak, tekinsiz atmosfer. Gerilim: sert, davullu. Marş: sakin minör marş. Menülerde her zaman Marş çalar.</div></div><button type="button" id="mStyle" style="min-width:110px">${MSTY[ST.mst | 0]}</button></div>
+      <div class="panel box">${SETS.map(([k, t, d]) => `<div class="row" style="justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)"><div><b>${t}</b><div class="note">${d}</div></div><button type="button" data-k="${k}" aria-pressed="${ST[k]}" style="min-width:74px">${ST[k] ? "Açık" : "Kapalı"}</button></div>`).join("")}<div class="row" style="justify-content:space-between;padding:9px 0"><div><b>Oyun içi müzik tarzı</b><div class="note">Oyun başlayınca çalar. Destan: görkemli, sinematik, yaylılar ve taiko. Gergin: yumuşak, tekinsiz atmosfer. Gerilim: sert, davullu. Marş: sakin minör marş. Menülerde her zaman Marş çalar.</div></div><button type="button" id="mStyle" style="min-width:110px">${MSTY[ST.mst | 0]}</button></div>
       <div class="row" style="justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)"><div><b>Müzik sesi</b><div class="note">Oyun ve menü müziğinin yüksekliği.</div></div><input type="range" id="vMusic" min="0" max="100" value="${Math.round(vol("vmusic") * 100)}" style="width:150px" aria-label="Müzik sesi"></div>
       <div class="row" style="justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)"><div><b>Efekt sesi</b><div class="note">Silah, savaş ve arayüz sesleri.</div></div><input type="range" id="vSfx" min="0" max="100" value="${Math.round(vol("vsfx") * 100)}" style="width:150px" aria-label="Efekt sesi"></div>
       <div class="row" style="justify-content:space-between;padding:9px 0;align-items:flex-start;gap:12px"><div><b>Dil / Language</b><div class="note">Türkçe ve English elle çevrilmiştir. Diğer tüm diller tarayıcının yerleşik, cihaz içi çeviri özelliğiyle yapılır (Chrome 138+; ilk seçimde dil modeli indirilir, veri dışarı gönderilmez). Harita üzerindeki adlar Türkçe kalır.</div><div id="langNote" class="note" style="color:var(--gold)" aria-live="polite"></div></div><select id="langSel" translate="no" style="min-width:170px;max-width:210px">${LANGS.map(([c, n]) => `<option value="${c}"${ST.lang === c ? " selected" : ""}>${n}</option>`).join("")}</select></div></div>
@@ -2392,7 +2392,7 @@ function showIntro(page) {
     volWire("vSfx", "vsfx", () => { if (SFXG) SFXG.gain.value = vol("vsfx"); });
     if ($("langSel")) { $("langSel").onchange = async () => { const v = $("langSel").value, ok = await setLang(v); if ($("langSel") && !ok) $("langSel").value = ST.lang; }; if (TX.note) txNote(TX.note); }
     $("card").onclick = (e) => {
-      if (e.target.closest("#mStyle")) { ST.mst = ((ST.mst | 0) + 1) % 3; saveJ(SET_KEY, ST); e.target.closest("#mStyle").textContent = MSTY[ST.mst]; if (ST.music) musicStart(); return; }
+      if (e.target.closest("#mStyle")) { ST.mst = ((ST.mst | 0) + 1) % MSTY.length; saveJ(SET_KEY, ST); e.target.closest("#mStyle").textContent = MSTY[ST.mst]; if (ST.music) musicStart(); return; }
       const b = e.target.closest("button[data-k]"); if (!b) return;
       const k = b.dataset.k; ST[k] = !ST[k]; saveJ(SET_KEY, ST); b.textContent = ST[k] ? "Açık" : "Kapalı"; b.setAttribute("aria-pressed", String(ST[k]));
       if (k === "music") { if (ST.music) musicStart(); else musicStop(); }
@@ -3099,7 +3099,46 @@ function musicSchedule2(n, t, war, dest) {
     if (war) tone(mhz(nt - 12), d * SD * 4, "square", 0.04, 900, 0.02);
   }
 }
-const MSTY = ["Gerilim", "Marş", "Gergin"], MBPM = [108, 84, 60];
+/* Stil 3: "Destan" - görkemli, sinematik; re minör, yaylı fon, çello vuruşları, taiko ve pirinç teması */
+const M4CH = { Dm: [50, 53, 57], Bb: [46, 50, 53], F: [53, 57, 60], C: [48, 52, 55], Gm: [55, 58, 62], A: [57, 61, 64] };
+const M4BAR = ["Dm", "Bb", "F", "C", "Dm", "Bb", "Gm", "A"];
+const M4MEL = [[[0, 74, 1.5], [6, 77, 0.5], [8, 81, 2]], [[0, 82, 1.5], [6, 81, 0.5], [8, 77, 2]], [[0, 77, 1], [4, 79, 1], [8, 81, 1], [12, 84, 1]], [[0, 84, 1.5], [6, 82, 0.5], [8, 79, 2]], [[0, 81, 1.5], [6, 84, 0.5], [8, 86, 2]], [[0, 86, 1], [4, 84, 1], [8, 82, 1], [12, 81, 1]], [[0, 79, 1.5], [6, 82, 0.5], [8, 81, 1], [12, 79, 1]], [[0, 81, 1], [4, 85, 1], [8, 81, 3]]];
+function musicSchedule4(n, t, war, dest) {
+  const bar = Math.floor(n / 16) % 8, s = n % 16, ch = M4CH[M4BAR[bar]], SD = 60 / MUS.BPM / 4, BD = SD * 16, r = ch[0], O = AC.createGain();
+  O.gain.value = 1.7; O.connect(dest);
+  const osc = (f, type, lp, pts, det) => {
+    const o = AC.createOscillator(), g = AC.createGain(), fl = AC.createBiquadFilter(); o.type = type; o.frequency.setValueAtTime(f, t); if (det) o.detune.value = det;
+    fl.type = "lowpass"; fl.frequency.value = lp; g.gain.setValueAtTime(0.0001, t);
+    for (const [tt, v] of pts) g.gain.exponentialRampToValueAtTime(Math.max(0.0001, v), t + tt);
+    o.connect(fl); fl.connect(g); g.connect(O); o.start(t); o.stop(t + pts[pts.length - 1][0] + 0.05); return o;
+  };
+  const noise = (d, v, f, type) => {
+    const len = Math.floor(AC.sampleRate * d), b = AC.createBuffer(1, len, AC.sampleRate), x = b.getChannelData(0);
+    for (let i = 0; i < len; i++) x[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2);
+    const sr = AC.createBufferSource(), g = AC.createGain(), fl = AC.createBiquadFilter(); sr.buffer = b; fl.type = type || "highpass"; fl.frequency.value = f; g.gain.value = v; sr.connect(fl); fl.connect(g); g.connect(O); sr.start(t);
+  };
+  const taiko = (v, f) => { const o = osc(f || 96, "sine", 700, [[0.006, v], [0.55, 0.0001]]); o.frequency.exponentialRampToValueAtTime((f || 96) * 0.42, t + 0.55); noise(0.06, v * 0.16, 900); };
+  /* yaylı fon: yavaş açılan, geniş testere dalgaları */
+  if (s === 0) for (const m of ch) for (const dt of [-8, 8]) osc(mhz(m), "sawtooth", war ? 1500 : 1000, [[BD * 0.35, war ? 0.034 : 0.026], [BD - 0.15, war ? 0.034 : 0.026], [BD + 0.35, 0.0001]], dt);
+  /* çello: kök sesi; sakin anda uzun, savaşta sekizlikler */
+  if (s === 0) osc(mhz(r - 24), "sawtooth", 380, [[0.03, war ? 0.2 : 0.17], [BD * 0.9, 0.0001]]);
+  if (war && s % 2 === 0 && s > 0) osc(mhz(r - 12), "sawtooth", 600, [[0.01, 0.07], [SD * 1.6, 0.0001]]);
+  /* harp: sakin anda yukarı akan arpej */
+  if (!war && s % 2 === 0) { const nt = ch[(s / 2) % 3] + 24 + (s >= 8 ? 12 : 0); osc(mhz(nt), "triangle", 3000, [[0.004, 0.045], [0.9, 0.0001]]); }
+  /* taiko */
+  if (s === 0) taiko(war ? 0.62 : 0.42, 92);
+  if (war && (s === 8 || (s === 14 && bar % 2 === 1))) taiko(0.42, 112);
+  if (war && (s === 4 || s === 12)) noise(0.12, 0.09, 2200);
+  if (!war && (s === 8) && bar % 2 === 1) taiko(0.2, 120);
+  if (bar === 7 && s >= 8 && s % 2 === 0) { taiko(0.16 + (s - 8) * 0.04, 130 - (s - 8) * 3); noise(0.05, 0.03 + (s - 8) * 0.008, 3000); }
+  /* tema: pirinç benzeri parlak ses (savaşta oktav katlı) */
+  for (const [st, nt, d] of M4MEL[bar]) if (st === s) {
+    const dur = d * SD * 4;
+    if (war) { osc(mhz(nt), "sawtooth", 1900, [[0.05, 0.075], [dur, 0.0001]], -5); osc(mhz(nt - 12), "sawtooth", 1100, [[0.05, 0.06], [dur, 0.0001]], 5); }
+    else { osc(mhz(nt), "triangle", 2600, [[0.04, 0.09], [dur, 0.0001]]); osc(mhz(nt) * 2, "sine", 4000, [[0.04, 0.012], [dur * 0.7, 0.0001]]); }
+  }
+}
+const MSTY = ["Gerilim", "Marş", "Gergin", "Destan"], MBPM = [108, 84, 60, 96];
 const musicBPM = () => MBPM[S ? (ST.mst | 0) : 1];
 /* Stil 2: "Korku" - ürpertici dron, kalp atışı, müzik kutusu, çığlık ve fısıltı */
 const H3PAD = [[62, 63, 69], [62, 66, 68], [61, 62, 69], [63, 69, 70], [62, 63, 68], [62, 66, 69], [61, 66, 68], [62, 63, 66, 69]];
@@ -3151,7 +3190,7 @@ function musicTick() {
   MUS.BPM = musicBPM(); const SD = 60 / MUS.BPM / 4;
   while (MUS.next < AC.currentTime + 0.4) {
     if (MUS.step % 16 === 0) MUS.war = !!(S && S.humans && !S.over && warsOf(ME).length);
-    [musicSchedule2, musicSchedule, musicSchedule3][sty](MUS.step, MUS.next, MUS.war, MUS.out); MUS.next += SD; MUS.step++;
+    [musicSchedule2, musicSchedule, musicSchedule3, musicSchedule4][sty](MUS.step, MUS.next, MUS.war, MUS.out); MUS.next += SD; MUS.step++;
   }
 }
 function musicStart() {
@@ -3357,6 +3396,7 @@ function start(data) {
 }
 /* ---------- English (partial): metin düğümlerini çalışma anında çevirir ---------- */
 const EN_X = {
+  "Hesap aç": "Create account", "Oynamak için bir hesap açman gerekir: bir ad, bir görsel ve bir şifre seç. Hesap yalnızca bu tarayıcıda saklanır.": "You need an account to play: pick a name, an avatar and a password. The account is stored only in this browser.",
   "Ortak dünya": "Shared world", "Ortak dünya açık": "Shared world is open", "Ortak oyuna gir": "Join the shared game", "Başlıyor": "Starting", "Oyunu yöneten:": "Hosted by:", "Hemen başlat": "Start now", "Ayrıl": "Leave",
   "Şu an açık oyun yok. Sen girersen ortak dünyayı başlatırsın.": "No game is open right now. If you join, you start the shared world.",
   "Herkes aynı oyunda oynar; oda kurulmaz. Girince boştaki bir ülkeyi seçersin (en fazla 12 oyuncu). Oyun açıksa hemen katılırsın, açık değilse sen başlatırsın. Tur süresi 60 sn.": "Everyone plays in the same game; no rooms are created. When you enter you pick a free country (up to 12 players). If a game is open you join it, otherwise you start it. Turn timer 60 s.",
@@ -3387,8 +3427,8 @@ const EN_X = {
   "Eyalet sınır çizgileri": "Province borders", "Eyaletler arası ince çizgiler.": "Thin lines between provinces.", "Şehir adları": "City names", "Yakınlaştıkça büyükten küçüğe şehir adları ve noktaları.": "City names and dots appear from big to small as you zoom in.",
   "Asker sayıları": "Troop numbers", "Eyaletlerin üzerindeki sayılar.": "Numbers shown on provinces.", "Ülke adları": "Country names", "Uzaktan bakınca ülke adları.": "Country names when zoomed out.", "Ses efektleri": "Sound effects", "Savaş, fetih, barış ve tur sesleri.": "War, conquest, peace and turn sounds.",
   "Müzik": "Music", "Oyun temalı arka plan şarkısı (M). Savaştayken tempo ve sertlik artar.": "Game-themed background music (M). Tempo and intensity rise during war.", "Oyun içi müzik tarzı": "In-game music style",
-  "Oyun başlayınca çalar. Gergin: yumuşak, tekinsiz atmosfer. Gerilim: sert, davullu. Marş: sakin minör marş. Menülerde her zaman Marş çalar.": "Plays once the game starts. Gergin: soft, uneasy atmosphere. Gerilim: hard, drum-driven. Marş: calm minor march. Menus always play the march.",
-  "Gergin": "Tense", "Müzik sesi": "Music volume", "Oyun ve menü müziğinin yüksekliği.": "Loudness of game and menu music.", "Efekt sesi": "Effects volume", "Silah, savaş ve arayüz sesleri.": "Weapon, battle and interface sounds.",
+  "Oyun başlayınca çalar. Destan: görkemli, sinematik, yaylılar ve taiko. Gergin: yumuşak, tekinsiz atmosfer. Gerilim: sert, davullu. Marş: sakin minör marş. Menülerde her zaman Marş çalar.": "Plays once the game starts. Destan: grand and cinematic, strings and taiko. Gergin: soft, uneasy atmosphere. Gerilim: hard, drum-driven. Marş: calm minor march. Menus always play the march.",
+  "Gergin": "Tense", "Destan": "Epic", "Müzik sesi": "Music volume", "Oyun ve menü müziğinin yüksekliği.": "Loudness of game and menu music.", "Efekt sesi": "Effects volume", "Silah, savaş ve arayüz sesleri.": "Weapon, battle and interface sounds.",
   "Gün": "Day", "Altın": "Gold", "Asker": "Troops", "İşgücü": "Manpower", "Eyalet": "Provinces", "Savaş": "War", "yok": "none", "Nüfus": "Population", "Gelir": "Income", "Barıştasın": "You are at peace",
   "İşgücü havuzu": "Manpower pool", "Gelişim: nüfus, ekonomi, teknoloji": "Development: population, economy, technology", "Tık": "Click", "eyalet seç ·": "select province ·", "Tekerlek": "Wheel", "yakınlaştır ·": "zoom ·", "Sürükle": "Drag", "kaydır": "pan",
   "turu bitir ·": "end turn ·", "diplomasi ·": "diplomacy ·", "gazete ·": "newspaper ·", "asker al ·": "buy troops ·", "ordu ·": "army ·", "çıkarma ·": "landing ·", "istatistik ·": "statistics ·", "tam ekran ·": "fullscreen ·", "müzik ·": "music ·", "yardım ·": "help ·", "seçimi bırak": "deselect",
