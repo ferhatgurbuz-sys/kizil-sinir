@@ -32,8 +32,8 @@ function relaySub(topic, since, onmsg, onstate) {
   return { close() { try { es.close(); } catch (e) { /* yok */ } } };
 }
 const slName = (v, d) => String(v == null ? d : v).replace(/[\u0000-\u001f<>]/g, "").slice(0, 16) || d;
-const SL = { sub: null, chat: [], rooms: new Map(), mine: new Set(), ok: false, lastSend: 0, rt: 0 };
-function salonStop() { if (SL.sub) { SL.sub.close(); SL.sub = null; } SL.ok = false; }
+const SL = { ready: false, sub: null, chat: [], rooms: new Map(), mine: new Set(), ok: false, lastSend: 0, rt: 0 };
+function salonStop() { if (SL.sub) { SL.sub.close(); SL.sub = null; } SL.ok = false; SL.ready = false; }
 function salonRooms() {
   const now = Date.now() / 1000, out = [];
   for (const r of SL.rooms.values()) if (!r.closed && now - r.time < 25 * 60) out.push(r);
@@ -42,7 +42,7 @@ function salonRooms() {
 function salonPaint() {
   const c = $("slChat"), r = $("slRooms"); if (!c || !r) return;
   const stick = c.scrollTop + c.clientHeight >= c.scrollHeight - 30;
-  c.innerHTML = SL.chat.length ? SL.chat.map((m) => `<div class="slm"><i style="background:${esc(m.c)}"></i><b>${esc(m.n)}</b> ${esc(m.t)}</div>`).join("") : '<div class="note">Henüz mesaj yok. İlk mesajı sen yaz.</div>';
+  c.innerHTML = SL.chat.length ? SL.chat.map((m) => `<div class="slm"><i style="background:${esc(m.c)}"></i><b>${esc(m.n)}</b> ${esc(m.t)}${m.bad ? ' <span class="err">⚠ gönderilemedi</span>' : ""}</div>`).join("") : '<div class="note">Henüz mesaj yok. İlk mesajı sen yaz.</div>';
   if (stick) c.scrollTop = c.scrollHeight;
   const rooms = salonRooms();
   r.innerHTML = rooms.length ? rooms.map((x) => `<div class="pl-row"><span><b>${esc(x.host)}</b> · ${x.n}/${x.max} oyuncu · ${esc(SCN[x.scn] ? SCN[x.scn].n : SCN[0].n)}${x.live ? " · oyun sürüyor" : " · bekliyor"}</span><button type="button" class="slj" data-code="${x.code}"${x.n >= x.max ? " disabled" : ""}>${x.live ? "Katıl ve ülke seç" : "Katıl"}</button></div>`).join("") : '<div class="note">Şu an açık oda yok. İlk odayı sen kur.</div>';
@@ -51,8 +51,10 @@ function salonPaint() {
 function salonMsg(o, m) {
   const t = m && m.time ? m.time : Date.now() / 1000;
   if (o.k === "chat" && typeof o.t === "string") {
-    if (o.mid && SL.mine.has(o.mid)) return;
-    SL.chat.push({ n: slName(o.n, "Oyuncu"), c: /^#[0-9a-f]{6}$/i.test(o.c) ? o.c : "#c9b79c", t: o.t.replace(/[\u0000-\u001f]/g, " ").slice(0, 200) });
+    const mid = typeof o.mid === "string" ? o.mid.slice(0, 24) : "";
+    if (mid && SL.chat.some((x) => x.mid === mid)) { const x = SL.chat.find((y) => y.mid === mid); if (x) x.bad = false; clearTimeout(SL.rt); SL.rt = setTimeout(salonPaint, 80); return; }
+    if (!SL.mine.has(mid) && SL.ready && typeof sfx === "function") sfx("chat");
+    SL.chat.push({ mid, n: slName(o.n, "Oyuncu"), c: /^#[0-9a-f]{6}$/i.test(o.c) ? o.c : "#c9b79c", t: o.t.replace(/[\u0000-\u001f]/g, " ").slice(0, 200) });
     if (SL.chat.length > 80) SL.chat.shift();
   } else if (o.k === "room" && /^[A-Z2-9]{4}$/.test(o.code)) {
     SL.rooms.set(o.code, { code: o.code, host: slName(o.host, "Oyuncu"), n: Math.max(1, Math.min(PUBMAX, o.n | 0)), max: Math.max(2, Math.min(PUBMAX, o.max | 0 || PUBMAX)), scn: Math.max(0, Math.min(SCN.length - 1, o.scn | 0)), live: !!o.live, closed: !!o.closed, time: t });
@@ -72,7 +74,7 @@ async function showSalon() {
         <p class="note">Odayı kurunca ülkeni seç; başkaları listeden katılır, her biri boştaki bir ülkeyi seçer (en fazla ${PUBMAX} oyuncu). Tur süresi 60 sn olarak başlar.</p>
       </div>
       <div class="panel box" style="display:grid;gap:8px;align-content:start">
-        <div class="cap">Genel sohbet</div><div id="slChat" class="slchat"></div>
+        <div class="cap">Genel sohbet</div><div id="slChat" class="slchat" translate="no"></div>
         <div class="row" style="gap:6px"><input id="slMsg" type="text" maxlength="200" placeholder="Mesaj yaz, Enter ile gönder" autocomplete="off" style="flex:1"><button id="slSend" type="button">Gönder</button></div>
       </div>
     </div>
@@ -83,14 +85,14 @@ async function showSalon() {
   if ($("slChat") === null) return;
   salonStop(); SL.chat = []; SL.rooms.clear();
   SL.sub = relaySub(SALON, "30m", salonMsg, (ok) => { SL.ok = ok; clearTimeout(SL.rt); SL.rt = setTimeout(salonPaint, 80); });
-  salonPaint();
+  salonPaint(); setTimeout(() => { SL.ready = true; }, 2500);
   const send = () => {
     const inp = $("slMsg"), t = inp.value.trim().replace(/\s+/g, " ").slice(0, 200); if (!t) return;
     if (Date.now() - SL.lastSend < 1500) { netMsg("Biraz yavaş yaz.", true); return; }
     SL.lastSend = Date.now(); NET.name = slName($("pname").value, "Oyuncu");
     const mid = mkCid() + mkCid(), c = (accOn() && ACC.color) || "#c9b79c"; SL.mine.add(mid);
-    SL.chat.push({ n: NET.name, c, t }); if (SL.chat.length > 80) SL.chat.shift(); inp.value = ""; salonPaint(); const cc = $("slChat"); if (cc) cc.scrollTop = cc.scrollHeight;
-    relayPub(SALON, { k: "chat", mid, n: NET.name, c, t }).then(() => netMsg("")).catch(() => netMsg("Mesaj gönderilemedi (röle ulaşılamıyor ya da hız sınırı).", true));
+    const me = { mid, n: NET.name, c, t, bad: false }; SL.chat.push(me); if (SL.chat.length > 80) SL.chat.shift(); inp.value = ""; salonPaint(); const cc = $("slChat"); if (cc) cc.scrollTop = cc.scrollHeight;
+    relayPub(SALON, { k: "chat", mid, n: NET.name, c, t }).then(() => netMsg("")).catch(() => { me.bad = true; salonPaint(); netMsg("Mesaj gönderilemedi (röle ulaşılamıyor ya da hız sınırı).", true); });
   };
   $("slSend").onclick = send; $("slMsg").onkeydown = (e) => { if (e.key === "Enter") send(); };
   $("slMk").onclick = () => hostRoom(true, true);

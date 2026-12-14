@@ -180,7 +180,7 @@ button.on{background:var(--ink);color:#2a1c13;border-color:var(--ink)}
 <div id="app">
   <canvas id="cv" aria-label="Dünya haritası"></canvas>
   <header id="top">
-    <div id="brand">Kızıl Sınır</div>
+    <div id="brand" translate="no">Kızıl Sınır</div>
     <button id="chip" type="button" title="Ülkene git"></button>
     <div id="stats"></div>
     <span id="tmr" hidden></span>
@@ -219,7 +219,7 @@ button.on{background:var(--ink);color:#2a1c13;border-color:var(--ink)}
 <div class="ov dim" id="newsOv" hidden><div class="card" id="newsCard" style="max-width:900px"></div></div>
 <div class="ov dim" id="statOv" hidden><div class="card" id="statCard" style="max-width:980px;width:min(980px,96vw);max-height:92vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px"></div></div>
 <div class="ov dim" id="tutOv" hidden><div class="card" id="tutCard" style="max-width:640px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:22px"></div></div>
-<div id="chat" hidden><div id="chatLog"></div><input id="chatIn" type="text" maxlength="200" placeholder="Mesaj yaz, Enter ile gönder" autocomplete="off"></div>
+<div id="chat" hidden><div id="chatLog" translate="no"></div><input id="chatIn" type="text" maxlength="200" placeholder="Mesaj yaz, Enter ile gönder" autocomplete="off"></div>
 <div class="ov dim" id="devOv" hidden><div class="card" id="devCard" style="max-width:860px"></div></div>
 
 <script>
@@ -2285,7 +2285,7 @@ function showIntro(page) {
   $("overlay").hidden = false;
   menuBg();
   const sv = loadSave();
-  const head = `<div class="cap">Sıra tabanlı dünya savaşı</div><h2>Kızıl<br>Sınır</h2>`;
+  const head = `<div class="cap">Sıra tabanlı dünya savaşı</div><h2 translate="no">Kızıl<br>Sınır</h2>`;
   const back = (to, label) => `<button id="backBtn" type="button" data-to="${to}">${label || "Geri"}</button>`;
   const wireBack = () => { const b = $("backBtn"); if (b) b.onclick = () => showIntro(b.dataset.to); };
   $("card").onclick = null;
@@ -2296,14 +2296,13 @@ function showIntro(page) {
         ${sv ? `<button id="contBtn" type="button">Kayıtlı oyuna devam et<small>${CN[sv.ME]} · ${sv.S.day}. gün · ${sv.S.cnt[sv.ME]} eyalet</small></button>` : ""}
         <button id="mStart" class="pri" type="button" style="min-height:60px">Başla</button>
         <button id="mAcc" type="button">${ACC && accOn() ? `${avHtml(ACC.av, ACC.color, 22)} ${esc(ACC.name)}<small>hesabım</small>` : ACC ? "Giriş yap<small>şifreli hesap kilitli</small>" : "Hesap aç"}</button>
-        <button id="mSet" type="button">Ayarlar</button><button id="mLang" type="button">${ST.lang === "en" ? "Türkçe" : "English"}</button>
+        <button id="mSet" type="button">Ayarlar</button>
         <button id="mHelp" type="button">Nasıl oynanır<kbd>?</kbd></button>
         <button id="mFs" type="button">Tam ekran<kbd>F</kbd></button>
       </div>`;
     $("mStart").onclick = () => showIntro("mode");
     $("mAcc").onclick = () => showIntro("account");
     $("mSet").onclick = () => showIntro("settings");
-    $("mLang").onclick = () => { setLang(ST.lang === "en" ? "tr" : "en"); showIntro("menu"); };
     $("mFs").onclick = () => toggleFs();
     $("mHelp").onclick = () => showTutorial(true);
     if ($("contBtn")) $("contBtn").onclick = () => {
@@ -2386,13 +2385,13 @@ function showIntro(page) {
       <div class="panel box">${SETS.map(([k, t, d]) => `<div class="row" style="justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)"><div><b>${t}</b><div class="note">${d}</div></div><button type="button" data-k="${k}" aria-pressed="${ST[k]}" style="min-width:74px">${ST[k] ? "Açık" : "Kapalı"}</button></div>`).join("")}<div class="row" style="justify-content:space-between;padding:9px 0"><div><b>Oyun içi müzik tarzı</b><div class="note">Oyun başlayınca çalar. Gergin: yumuşak, tekinsiz atmosfer. Gerilim: sert, davullu. Marş: sakin minör marş. Menülerde her zaman Marş çalar.</div></div><button type="button" id="mStyle" style="min-width:110px">${MSTY[ST.mst | 0]}</button></div>
       <div class="row" style="justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)"><div><b>Müzik sesi</b><div class="note">Oyun ve menü müziğinin yüksekliği.</div></div><input type="range" id="vMusic" min="0" max="100" value="${Math.round(vol("vmusic") * 100)}" style="width:150px" aria-label="Müzik sesi"></div>
       <div class="row" style="justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)"><div><b>Efekt sesi</b><div class="note">Silah, savaş ve arayüz sesleri.</div></div><input type="range" id="vSfx" min="0" max="100" value="${Math.round(vol("vsfx") * 100)}" style="width:150px" aria-label="Efekt sesi"></div>
-      <div class="row" style="justify-content:space-between;padding:9px 0"><div><b>Dil / Language</b><div class="note">English: menüleri, panelleri ve çoğu mesajı çevirir; harita adları ve bazı metinler Türkçe kalır.</div></div><button type="button" id="langBtn" style="min-width:110px">${ST.lang === "en" ? "English" : "Türkçe"}</button></div></div>
+      <div class="row" style="justify-content:space-between;padding:9px 0;align-items:flex-start;gap:12px"><div><b>Dil / Language</b><div class="note">Türkçe ve English elle çevrilmiştir. Diğer tüm diller tarayıcının yerleşik, cihaz içi çeviri özelliğiyle yapılır (Chrome 138+; ilk seçimde dil modeli indirilir, veri dışarı gönderilmez). Harita üzerindeki adlar Türkçe kalır.</div><div id="langNote" class="note" style="color:var(--gold)" aria-live="polite"></div></div><select id="langSel" translate="no" style="min-width:170px;max-width:210px">${LANGS.map(([c, n]) => `<option value="${c}"${ST.lang === c ? " selected" : ""}>${n}</option>`).join("")}</select></div></div>
       ${inGame ? `<button id="resumeBtn" class="pri" type="button" style="min-height:52px">Oyuna dön</button><button id="toMenu" type="button">Ana menüye dön${NET.role === "solo" ? " (oyun kaydedilir)" : " (odadan ayrılırsın)"}</button>${NET.role === "solo" ? `<button id="noSave" type="button" style="border-color:#7a2c1c">Kaydetmeden çık<small>Bu oturumdaki ilerleme atılır, önceki kayıt kalır</small></button>` : ""}` : back("menu")}`;
     const volWire = (id, key, after) => { const el = $(id); if (!el) return; el.oninput = () => { ST[key] = el.value / 100; saveJ(SET_KEY, ST); after(); }; el.onchange = () => { if (key === "vsfx") sfx("buy"); }; };
     volWire("vMusic", "vmusic", () => { if (AC && MUS.out && ST.music) { MUS.out.gain.cancelScheduledValues(AC.currentTime); MUS.out.gain.setTargetAtTime(0.45 * vol("vmusic") + 0.0001, AC.currentTime, 0.05); } });
     volWire("vSfx", "vsfx", () => { if (SFXG) SFXG.gain.value = vol("vsfx"); });
+    if ($("langSel")) { $("langSel").onchange = async () => { const v = $("langSel").value, ok = await setLang(v); if ($("langSel") && !ok) $("langSel").value = ST.lang; }; if (TX.note) txNote(TX.note); }
     $("card").onclick = (e) => {
-      if (e.target.closest("#langBtn")) { setLang(ST.lang === "en" ? "tr" : "en"); e.target.closest("#langBtn").textContent = ST.lang === "en" ? "English" : "Türkçe"; showIntro("settings"); return; }
       if (e.target.closest("#mStyle")) { ST.mst = ((ST.mst | 0) + 1) % 3; saveJ(SET_KEY, ST); e.target.closest("#mStyle").textContent = MSTY[ST.mst]; if (ST.music) musicStart(); return; }
       const b = e.target.closest("button[data-k]"); if (!b) return;
       const k = b.dataset.k; ST[k] = !ST[k]; saveJ(SET_KEY, ST); b.textContent = ST[k] ? "Açık" : "Kapalı"; b.setAttribute("aria-pressed", String(ST[k]));
@@ -3127,7 +3126,7 @@ function start(data) {
   } else { resize(); const sp = !MOCK && !/[?&]nosplash\b/.test(location.search) && (!navigator.webdriver || /[?&]splash\b/.test(location.search)); if (sp) $("splash").hidden = false; showIntro(); if (sp) showSplash(() => menuBg()); }
 }
 //__I18N__
-if (ST.lang === "en") setLang("en");
+if (ST.lang && ST.lang !== "tr") setLang(ST.lang, true);
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 </script>
 </body>

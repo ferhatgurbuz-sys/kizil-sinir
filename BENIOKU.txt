@@ -93,3 +93,14 @@ Herkese açık salon (Başla -> Herkese açık salon):
   Kendi rölen: sunucu.js bu bilgisayarda çalışıyorsa oyun otomatik onu kullanır (aynı ağdakiler için). Başka röle için
   adrese ?relay=https://sunucun ekle ya da tarayıcı konsolunda localStorage.setItem("kizilsinir.relay","https://sunucun").
   Uyarı: salon yalnızca yerel röleyle sınandı; ntfy.sh ve gerçek internet üzerinden sınanmadı.
+
+Yeni (v4): Diller ve sohbet
+- Dil artik Ayarlar > "Dil / Language" satirindaki listeden secilir (ana menudeki dugme kaldirildi). 47 dil listelenir.
+- Turkce ve English elle cevrilmistir. Diger tum diller tarayicinin yerlesik, cihaz ici cevirisiyle (Translator API) yapilir:
+  Chrome/Edge 138+ masaustu gerekir; ilk secimde dil modeli indirilir, sonra cihazda calisir, oyun verisi disariya gitmez.
+  Cevrilen metinler tarayicida saklanir, ikinci acilista hizli gelir. Tarayici ya da dil desteklemiyorsa ayarlarda not gorunur
+  ve oyun Turkce kalir. Harita uzerindeki (canvas) adlar, oyuncu adlari ve sohbet mesajlari cevrilmez.
+  NOT: Bu ozellik sahte (taklit) bir cevirmenle test edildi; gercek Chrome modeliyle cevirinin kalitesi/hizi denenmedi.
+- Sohbet duzeltmeleri: Claude odasinda oyun ici sohbet, ping ve gec katilim icin gereken kanallar tanimli degildi (artik tanimli).
+  Herkese acik salonda: salondan cikip geri girince kendi mesajlarin artik kayboluyordu (duzeldi); gonderilemeyen mesaj
+  "gonderilemedi" diye isaretlenir; baskalarinin mesajinda kisa bir ses calar; sohbet metinleri ceviriden muaftir.

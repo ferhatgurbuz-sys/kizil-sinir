@@ -158,32 +158,124 @@ function trEn(s) {
   if (r === undefined) for (const [re, to] of EN_P) { const m = t.match(re); if (m) { r = typeof to === "function" ? to(...m) : t.replace(re, to); break; } }
   return r === undefined ? s : lead + r + tail;
 }
-const I18N = { orig: new WeakMap(), obs: null };
-function trNode(n) {
+const I18N = { orig: new WeakMap(), cur: new WeakMap(), attr: new WeakMap(), obs: null };
+const NOTR = "script,style,textarea,[translate=no],#chatLog,#slChat,.slm,#slRooms b";
+/* Tüm diller: Türkçe ve English elle çevrili; diğerleri tarayıcının yerleşik (cihaz içi) Translator özelliğiyle */
+const LANGS = [["tr", "Türkçe"], ["en", "English"], ["ar", "العربية"], ["az", "Azərbaycanca"], ["bg", "Български"], ["bn", "বাংলা"], ["ca", "Català"], ["cs", "Čeština"], ["da", "Dansk"], ["de", "Deutsch"], ["el", "Ελληνικά"], ["es", "Español"], ["et", "Eesti"], ["fa", "فارسی"], ["fi", "Suomi"], ["fr", "Français"], ["he", "עברית"], ["hi", "हिन्दी"], ["hr", "Hrvatski"], ["hu", "Magyar"], ["id", "Bahasa Indonesia"], ["it", "Italiano"], ["ja", "日本語"], ["kk", "Қазақша"], ["ko", "한국어"], ["lt", "Lietuvių"], ["lv", "Latviešu"], ["ms", "Bahasa Melayu"], ["nl", "Nederlands"], ["no", "Norsk"], ["pl", "Polski"], ["pt", "Português"], ["ro", "Română"], ["ru", "Русский"], ["sk", "Slovenčina"], ["sl", "Slovenščina"], ["sr", "Српски"], ["sv", "Svenska"], ["sw", "Kiswahili"], ["ta", "தமிழ்"], ["te", "తెలుగు"], ["th", "ไทย"], ["uk", "Українська"], ["ur", "اردو"], ["vi", "Tiếng Việt"], ["zh", "中文 (简体)"], ["zh-Hant", "中文 (繁體)"]];
+const TX = { tr: null, lang: "", cache: {}, q: new Map(), run: 0, bad: new Set(), tok: 0, note: "", sv: 0, wait: false };
+function txNote(m) { TX.note = m; const e = document.getElementById("langNote"); if (e) e.textContent = m; }
+function txLoad(l) { try { TX.cache = JSON.parse(localStorage.getItem("kizilsinir.tx." + l) || "{}") || {}; } catch (e) { TX.cache = {}; } }
+function txSave() {
+  clearTimeout(TX.sv); TX.sv = setTimeout(() => {
+    try { const k = Object.keys(TX.cache); if (k.length > 4000) k.slice(0, k.length - 4000).forEach((x) => delete TX.cache[x]); localStorage.setItem("kizilsinir.tx." + TX.lang, JSON.stringify(TX.cache)); } catch (e) { /* dolu */ }
+  }, 1500);
+}
+const txMask = (t) => { const nums = []; const k = t.replace(/\d+/g, (m) => { nums.push(m); return "{" + nums.length + "}"; }); return [k, nums]; };
+const txUnmask = (o, nums) => o.replace(/\{(\d+)\}/g, (m, i) => (nums[i - 1] !== undefined ? nums[i - 1] : m));
+/* Bir metni (varsa) çevirir; önbellekte yoksa kuyruğa alır ve null döner */
+function txGet(t, then) {
+  const [k, nums] = txMask(t);
+  const c = TX.cache[k];
+  if (c !== undefined) return txUnmask(c, nums);
+  if (!TX.tr || TX.bad.has(t)) return null;
+  if (!TX.q.has(t)) TX.q.set(t, []);
+  TX.q.get(t).push(then); txPump(); return null;
+}
+async function txPump() {
+  if (TX.run >= 3) return;
+  const tok = TX.tok; TX.run++;
+  try {
+    while (TX.tr && tok === TX.tok && TX.q.size) {
+      const t = TX.q.keys().next().value, cbs = TX.q.get(t); TX.q.delete(t);
+      const [k, nums] = txMask(t); let out = null;
+      try {
+        if (nums.length) { const o = await TX.tr.translate(k); if (nums.every((_, i) => o.includes("{" + (i + 1) + "}"))) { TX.cache[k] = o; out = txUnmask(o, nums); } }
+        if (out === null) { out = await TX.tr.translate(t); if (!nums.length) TX.cache[k] = out; }
+      } catch (e) { TX.bad.add(t); continue; }
+      if (tok !== TX.tok) break;
+      txSave(); cbs.forEach((f) => f(out));
+    }
+  } finally { TX.run--; }
+}
+function trNodeX(n) {
   if (n.nodeType === 3) {
-    const p = n.parentElement; if (p && /^(SCRIPT|STYLE)$/.test(p.tagName)) return;
+    const p = n.parentElement; if (!p || p.closest(NOTR)) return;
+    const v = n.nodeValue; if (I18N.cur.get(n) === v || !/\p{L}/u.test(v)) return;
+    const t = v.trim(), lead = v.slice(0, v.indexOf(t)), tail = v.slice(v.indexOf(t) + t.length);
+    const put = (o) => { if (n.nodeValue === v) { I18N.orig.set(n, v); const r = lead + o + tail; I18N.cur.set(n, r); n.nodeValue = r; } };
+    const r = txGet(t, put); if (r !== null) put(r);
+  } else if (n.nodeType === 1) {
+    if (n.closest && n.closest(NOTR)) return;
+    for (const a of ["title", "placeholder", "aria-label"]) {
+      const v = n.getAttribute(a); if (!v || !/\p{L}/u.test(v)) continue;
+      const m = I18N.attr.get(n) || {}; if (m[a] === v) continue;
+      const put = (o) => { if (n.getAttribute(a) === v) { const k = "data-o-" + a; if (!n.hasAttribute(k)) n.setAttribute(k, v); (I18N.attr.get(n) || I18N.attr.set(n, {}).get(n))[a] = o; n.setAttribute(a, o); } };
+      const r = txGet(v.trim(), put); if (r !== null) put(r);
+    }
+    for (let c = n.firstChild; c; c = c.nextSibling) trNodeX(c);
+  }
+}
+function trNodeE(n) {
+  if (n.nodeType === 3) {
+    const p = n.parentElement; if (p && (/^(SCRIPT|STYLE)$/.test(p.tagName) || p.closest(NOTR))) return;
     const v = n.nodeValue; if (!/\S/.test(v)) return;
     const r = trEn(v); if (r !== v) { if (!I18N.orig.has(n)) I18N.orig.set(n, v); n.nodeValue = r; }
   } else if (n.nodeType === 1) {
     for (const a of ["title", "placeholder", "aria-label"]) { const v = n.getAttribute(a); if (v) { const r = EN_X["@" + a + ":" + v] || trEn(v); if (r !== v) { const k = "data-o-" + a; if (!n.hasAttribute(k)) n.setAttribute(k, v); n.setAttribute(a, r); } } }
-    for (let c = n.firstChild; c; c = c.nextSibling) trNode(c);
+    for (let c = n.firstChild; c; c = c.nextSibling) trNodeE(c);
   }
 }
-function setLang(lang) {
-  ST.lang = lang === "en" ? "en" : "tr"; saveJ(SET_KEY, ST); document.documentElement.lang = ST.lang;
-  if (I18N.obs) { I18N.obs.disconnect(); I18N.obs = null; }
-  if (ST.lang === "en") {
-    trNode(document.body);
-    I18N.obs = new MutationObserver((recs) => {
-      for (const r of recs) {
-        if (r.type === "childList") r.addedNodes.forEach(trNode);
-        else if (r.type === "characterData") trNode(r.target);
-        else if (r.type === "attributes") { const v = r.target.getAttribute(r.attributeName); if (v && !/[a-z]{3}/.test("")) { const o = EN_X["@" + r.attributeName + ":" + v] || trEn(v); if (o !== v) r.target.setAttribute(r.attributeName, o); } }
-      }
-    });
-    I18N.obs.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["title", "placeholder", "aria-label"] });
-  } else {
-    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const o = I18N.orig.get(n); if (o !== undefined) n.nodeValue = o; }
-    document.querySelectorAll("[data-o-title],[data-o-placeholder],[data-o-aria-label]").forEach((e) => { for (const a of ["title", "placeholder", "aria-label"]) { const k = "data-o-" + a; if (e.hasAttribute(k)) { e.setAttribute(a, e.getAttribute(k)); e.removeAttribute(k); } } });
+function trNode(n) { if (ST.lang === "en") trNodeE(n); else if (TX.tr) trNodeX(n); }
+function i18nRestore() {
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const o = I18N.orig.get(n); if (o !== undefined) { n.nodeValue = o; I18N.orig.delete(n); I18N.cur.delete(n); } }
+  document.querySelectorAll("[data-o-title],[data-o-placeholder],[data-o-aria-label]").forEach((e) => { for (const a of ["title", "placeholder", "aria-label"]) { const k = "data-o-" + a; if (e.hasAttribute(k)) { e.setAttribute(a, e.getAttribute(k)); e.removeAttribute(k); } } I18N.attr.delete(e); });
+}
+function i18nWatch() {
+  if (I18N.obs) I18N.obs.disconnect();
+  I18N.obs = new MutationObserver((recs) => {
+    for (const r of recs) {
+      if (r.type === "childList") r.addedNodes.forEach(trNode);
+      else if (r.type === "characterData") trNode(r.target);
+      else if (r.type === "attributes") trNode(r.target);
+    }
+  });
+  I18N.obs.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["title", "placeholder", "aria-label"] });
+}
+/* Tarayıcının yerleşik çevirmenini hazırlar; başarılıysa true */
+async function txStart(lang, tok) {
+  if (!("Translator" in self)) { txNote("Bu tarayıcı otomatik çeviriyi desteklemiyor (Chrome 138 ya da daha yenisi gerekir). Türkçe ve English her tarayıcıda çalışır."); return false; }
+  try {
+    txNote("Çeviri hazırlanıyor...");
+    const av = await Promise.race([Translator.availability({ sourceLanguage: "tr", targetLanguage: lang }), new Promise((r) => setTimeout(() => r("timeout"), 8000))]);
+    if (tok !== TX.tok) return false;
+    if (av === "timeout") { txNote("Tarayıcının çeviri hizmeti yanıt vermedi. Türkçe ve English her zaman çalışır."); return false; }
+    if (av === "unavailable") { txNote("Bu dil tarayıcının çeviri desteğinde yok."); return false; }
+    if (av !== "available") txNote("Dil modeli indiriliyor (yalnızca ilk seferde)...");
+    const mk = Translator.create({ sourceLanguage: "tr", targetLanguage: lang, monitor(m) { m.addEventListener("downloadprogress", (e) => txNote(`Dil modeli indiriliyor: %${Math.round((e.loaded || 0) * 100)}`)); } });
+    const tr = av === "available" ? await Promise.race([mk, new Promise((_, rj) => setTimeout(() => rj(new Error("zaman aşımı")), 15000))]) : await mk;
+    if (tok !== TX.tok) return false;
+    TX.tr = tr; TX.lang = lang; TX.bad = new Set(); TX.q.clear(); txLoad(lang);
+    txNote("");
+    return true;
+  } catch (e) {
+    if (tok !== TX.tok) return false;
+    if (e && e.name === "NotAllowedError") { txNote("Çeviri modelini indirmek için ekrana bir kez tıkla."); if (!TX.wait) { TX.wait = true; document.addEventListener("pointerdown", () => { TX.wait = false; if (ST.lang === lang && !TX.tr) setLang(lang, true); }, { once: true }); } }
+    else txNote("Çeviri başlatılamadı: " + (e && e.message ? e.message : e));
+    return false;
   }
+}
+async function setLang(lang, quiet) {
+  if (!LANGS.some((l) => l[0] === lang)) lang = "tr";
+  const tok = ++TX.tok;
+  if (I18N.obs) { I18N.obs.disconnect(); I18N.obs = null; }
+  i18nRestore(); TX.tr = null; TX.q.clear();
+  ST.lang = lang; document.documentElement.lang = lang === "zh-Hant" ? "zh-Hant" : lang;
+  txNote("");
+  if (lang === "en") { saveJ(SET_KEY, ST); trNode(document.body); i18nWatch(); return true; }
+  if (lang === "tr") { saveJ(SET_KEY, ST); return true; }
+  const ok = await txStart(lang, tok);
+  if (tok !== TX.tok) return false;
+  if (!ok) { if (!quiet || !TX.wait) { ST.lang = "tr"; document.documentElement.lang = "tr"; } if (!TX.wait) saveJ(SET_KEY, ST); return false; }
+  saveJ(SET_KEY, ST); trNode(document.body); i18nWatch();
+  return true;
 }
