@@ -172,6 +172,7 @@ button.on{background:var(--ink);color:#2a1c13;border-color:var(--ink)}
 .toast b{color:#ffd166;letter-spacing:.04em}
 @keyframes tin{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:none}}
 @keyframes tout{to{opacity:0;transform:translateY(-10px)}}
+.slchat{height:300px;overflow:auto;background:#211409;border:1px solid var(--line);border-radius:8px;padding:8px;display:grid;gap:4px;align-content:start}.slm{font-size:14px;word-break:break-word}.slm i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}.slm b{color:#ffd9a0}.pl-row button{min-height:34px;padding:0 12px}
 .ach{display:grid;grid-template-columns:28px 1fr;gap:2px 10px;padding:8px 0;border-bottom:1px solid var(--line)}.ach i{grid-row:1/3;font-style:normal;font-size:20px;align-self:center;text-align:center}.ach.off{opacity:.45}.ach .note{margin:0}
 </style>
 </head>
@@ -310,7 +311,7 @@ const WIN_N = Math.ceil(N * 0.25);
 
 const DIFFS = ["Kolay", "Normal", "Zor"], LIMITS = [0, 60, 120, 200];
 const AI_INCOME = [0.7, 1, 1.25], AI_TECH_DAYS = [40, 24, 14];
-const AI_THRESH = [1.7, 1.3, 1.1], AI_CAP = 1; /* yapay zekâ bir turda en çok bu kadar eyalet alır */
+const AI_THRESH = [1.7, 1.3, 1.1], AI_CAP = 2; /* yapay zekâ bir turda en çok bu kadar eyalet alır */
 const WAR_BASE = [0.008, 0.022, 0.04];
 const BUY_PER = 10, FORT_COST = 100, MAXT = 300000, GIFT = 20, ARMY_SPEED = 2, START_TROOPS = 500, TANK_PW = 450, TANK_DEF = 250, NAVY_RANGE = 60, NAVY_SPEED = 30, TIMERS = [0, 30, 60, 90];
 let CHK = null;
@@ -2277,6 +2278,7 @@ function achCheck(force) {
 const SWATCH = ["#e5603f", "#f0b24a", "#9fd48a", "#4fb3bf", "#6f8fe0", "#b57edc", "#e57aa8", "#c9b79c"];
 function showIntro(page) {
   page = page || "menu";
+  if (page !== "salon") salonStop();
   if ((page === "menu" || page === "account") && ACC && ACC.h && !ACC_OK && !(page === "menu" && GUEST)) page = "login";
   const inGame = page === "settings" && !!S;
   if (!inGame) { closeNet(true); S = null; NET.role = "solo"; NET.started = false; $("dip").hidden = true; $("newsOv").hidden = true; $("devOv").hidden = true; }
@@ -2309,12 +2311,16 @@ function showIntro(page) {
       S = sv.S; ME = sv.ME; sel = -1; peek = -1; NET.role = "solo"; newsSeen = S.news.length; LOG = "Kayıtlı oyun yüklendi."; bordDirty = true; TOT = null;
       $("overlay").hidden = true; resize(); goHome(); render();
     };
+  } else if (page === "salon") {
+    showSalon();
   } else if (page === "mode") {
     $("card").innerHTML = `${head}<div class="cap">Oyun türü</div>
       <div class="two">
         <button id="mSolo" type="button" style="min-height:120px;font-size:20px;padding:16px">Tek oyunculu<small style="font-size:13px;margin-top:6px">Botlara karşı oyna. Oyun tarayıcında kaydedilir.</small></button>
         <button id="mOn" type="button" style="min-height:120px;font-size:20px;padding:16px">Çevrim içi<small style="font-size:13px;margin-top:6px">Oda kur ya da kodla odaya katıl. En fazla 6 oyuncu.</small></button>
-      </div>${back("menu")}`;
+      </div>
+      <button id="mSalon" type="button" style="min-height:84px;font-size:20px;padding:12px;margin-top:10px;width:100%">Herkese açık salon<small style="font-size:13px;margin-top:6px">Genel sohbet, açık odalar; boşta bir ülkeyi seçip herkesle oyna (en fazla 12 oyuncu).</small></button>${back("menu")}`;
+    $("mSalon").onclick = () => showIntro("salon");
     $("mSolo").onclick = () => showIntro("solo");
     $("mOn").onclick = () => showIntro("online");
     wireBack();
@@ -2462,6 +2468,185 @@ function showEnd() {
   $("goBtn").onclick = () => showIntro();
 }
 
+/* ---------- Herkese açık salon: genel röle (HTTP yayın/abone, MQTT yok) + sohbet + oda listesi + doğrudan bağlantı ---------- */
+const SALON = "kizilsinir-salon-v1-c7d2e4";
+const ROOMT = (c) => "kizilsinir-oda-" + c;
+const PUBMAX = 12;
+let RELAY = "";
+async function relayInit() {
+  if (RELAY) return RELAY;
+  let b = "";
+  try { const q = new URLSearchParams(location.search).get("relay"); if (q && /^https?:\/\/[^\s]+$/i.test(q)) b = q.replace(/\/+$/, ""); } catch (e) { /* yok */ }
+  if (!b) { try { const v = localStorage.getItem("kizilsinir.relay"); if (v && /^https?:\/\/\S+$/i.test(v)) b = v.replace(/\/+$/, ""); } catch (e) { /* yok */ } }
+  if (!b && /^https?:$/.test(location.protocol)) {
+    try { const c = new AbortController(), to = setTimeout(() => c.abort(), 2000); const r = await fetch("/ks/ping", { signal: c.signal }); clearTimeout(to); if (r.ok && (await r.text()) === "kizilsinir") b = location.origin + "/r"; } catch (e) { /* sunucu yok */ }
+  }
+  return (RELAY = b || "https://ntfy.sh");
+}
+async function relayPub(topic, obj) {
+  const r = await fetch(`${RELAY}/${topic}`, { method: "POST", body: JSON.stringify(obj) });
+  if (!r.ok) throw new Error("pub");
+}
+function relaySub(topic, since, onmsg, onstate) {
+  let es = null; const seen = new Set();
+  try { es = new EventSource(`${RELAY}/${topic}/sse?since=${since}`); } catch (e) { if (onstate) onstate(false); return { close() {} }; }
+  es.onopen = () => { if (onstate) onstate(true); };
+  es.onerror = () => { if (onstate) onstate(false); };
+  es.onmessage = (ev) => {
+    let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+    if (!m || m.event !== "message" || typeof m.message !== "string" || seen.has(m.id)) return;
+    seen.add(m.id); if (seen.size > 3000) seen.clear();
+    let o; try { o = JSON.parse(m.message); } catch (e) { return; }
+    if (o && typeof o === "object" && !Array.isArray(o)) onmsg(o, m);
+  };
+  return { close() { try { es.close(); } catch (e) { /* yok */ } } };
+}
+const slName = (v, d) => String(v == null ? d : v).replace(/[\u0000-\u001f<>]/g, "").slice(0, 16) || d;
+const SL = { sub: null, chat: [], rooms: new Map(), mine: new Set(), ok: false, lastSend: 0, rt: 0 };
+function salonStop() { if (SL.sub) { SL.sub.close(); SL.sub = null; } SL.ok = false; }
+function salonRooms() {
+  const now = Date.now() / 1000, out = [];
+  for (const r of SL.rooms.values()) if (!r.closed && now - r.time < 25 * 60) out.push(r);
+  return out.sort((a, b) => b.time - a.time);
+}
+function salonPaint() {
+  const c = $("slChat"), r = $("slRooms"); if (!c || !r) return;
+  const stick = c.scrollTop + c.clientHeight >= c.scrollHeight - 30;
+  c.innerHTML = SL.chat.length ? SL.chat.map((m) => `<div class="slm"><i style="background:${esc(m.c)}"></i><b>${esc(m.n)}</b> ${esc(m.t)}</div>`).join("") : '<div class="note">Henüz mesaj yok. İlk mesajı sen yaz.</div>';
+  if (stick) c.scrollTop = c.scrollHeight;
+  const rooms = salonRooms();
+  r.innerHTML = rooms.length ? rooms.map((x) => `<div class="pl-row"><span><b>${esc(x.host)}</b> · ${x.n}/${x.max} oyuncu · ${esc(SCN[x.scn] ? SCN[x.scn].n : SCN[0].n)}${x.live ? " · oyun sürüyor" : " · bekliyor"}</span><button type="button" class="slj" data-code="${x.code}"${x.n >= x.max ? " disabled" : ""}>${x.live ? "Katıl ve ülke seç" : "Katıl"}</button></div>`).join("") : '<div class="note">Şu an açık oda yok. İlk odayı sen kur.</div>';
+  const st = $("slStat"); if (st) st.innerHTML = SL.ok ? '<span style="color:var(--good)">Salona bağlısın.</span>' : '<span class="err">Salona bağlanılamadı, yeniden deneniyor... (internet ya da röle engelli olabilir)</span>';
+}
+function salonMsg(o, m) {
+  const t = m && m.time ? m.time : Date.now() / 1000;
+  if (o.k === "chat" && typeof o.t === "string") {
+    if (o.mid && SL.mine.has(o.mid)) return;
+    SL.chat.push({ n: slName(o.n, "Oyuncu"), c: /^#[0-9a-f]{6}$/i.test(o.c) ? o.c : "#c9b79c", t: o.t.replace(/[\u0000-\u001f]/g, " ").slice(0, 200) });
+    if (SL.chat.length > 80) SL.chat.shift();
+  } else if (o.k === "room" && /^[A-Z2-9]{4}$/.test(o.code)) {
+    SL.rooms.set(o.code, { code: o.code, host: slName(o.host, "Oyuncu"), n: Math.max(1, Math.min(PUBMAX, o.n | 0)), max: Math.max(2, Math.min(PUBMAX, o.max | 0 || PUBMAX)), scn: Math.max(0, Math.min(SCN.length - 1, o.scn | 0)), live: !!o.live, closed: !!o.closed, time: t });
+  } else return;
+  clearTimeout(SL.rt); SL.rt = setTimeout(salonPaint, 80);
+}
+async function showSalon() {
+  $("overlay").hidden = false;
+  const mine = (ACC && ACC.name && !ACC.h) || accOn() ? ACC.name : "";
+  $("card").innerHTML = `<div class="cap">Herkese açık salon</div>
+    <p class="note"><b>Herkese açık:</b> sohbet ve oda listesi, salonu açan herkesin görebildiği ortak bir kanaldan geçer (adın ve yazdıkların dahil, kimse sınırlamaz). Oyun içi veriler ise oyuncular arasında doğrudan bağlantıyla taşınır. Her giren, kimsenin almadığı bir ülkeyi seçip odaya girer; oyun sürerken de katılabilirsin.</p>
+    <div class="two">
+      <div class="panel box" style="display:grid;gap:8px;align-content:start">
+        <div class="cap">Oyuncu adı</div><input id="pname" type="text" maxlength="16" placeholder="Adın" value="${esc(NET.name === "Oyuncu" ? mine : NET.name)}" autocomplete="off">
+        <div class="cap" style="margin-top:6px">Açık odalar</div><div id="slRooms"></div>
+        <button id="slMk" class="pri" type="button" style="margin-top:6px">Herkese açık oda kur</button>
+        <p class="note">Odayı kurunca ülkeni seç; başkaları listeden katılır, her biri boştaki bir ülkeyi seçer (en fazla ${PUBMAX} oyuncu). Tur süresi 60 sn olarak başlar.</p>
+      </div>
+      <div class="panel box" style="display:grid;gap:8px;align-content:start">
+        <div class="cap">Genel sohbet</div><div id="slChat" class="slchat"></div>
+        <div class="row" style="gap:6px"><input id="slMsg" type="text" maxlength="200" placeholder="Mesaj yaz, Enter ile gönder" autocomplete="off" style="flex:1"><button id="slSend" type="button">Gönder</button></div>
+      </div>
+    </div>
+    <div id="slStat" class="note"></div><div id="netStat" class="note"></div><button id="slBack" type="button">Geri</button>`;
+  $("slBack").onclick = () => showIntro("mode");
+  $("slStat").textContent = "Salona bağlanılıyor...";
+  await relayInit();
+  if ($("slChat") === null) return;
+  salonStop(); SL.chat = []; SL.rooms.clear();
+  SL.sub = relaySub(SALON, "30m", salonMsg, (ok) => { SL.ok = ok; clearTimeout(SL.rt); SL.rt = setTimeout(salonPaint, 80); });
+  salonPaint();
+  const send = () => {
+    const inp = $("slMsg"), t = inp.value.trim().replace(/\s+/g, " ").slice(0, 200); if (!t) return;
+    if (Date.now() - SL.lastSend < 1500) { netMsg("Biraz yavaş yaz.", true); return; }
+    SL.lastSend = Date.now(); NET.name = slName($("pname").value, "Oyuncu");
+    const mid = mkCid() + mkCid(), c = (accOn() && ACC.color) || "#c9b79c"; SL.mine.add(mid);
+    SL.chat.push({ n: NET.name, c, t }); if (SL.chat.length > 80) SL.chat.shift(); inp.value = ""; salonPaint(); const cc = $("slChat"); if (cc) cc.scrollTop = cc.scrollHeight;
+    relayPub(SALON, { k: "chat", mid, n: NET.name, c, t }).then(() => netMsg("")).catch(() => netMsg("Mesaj gönderilemedi (röle ulaşılamıyor ya da hız sınırı).", true));
+  };
+  $("slSend").onclick = send; $("slMsg").onkeydown = (e) => { if (e.key === "Enter") send(); };
+  $("slMk").onclick = () => hostRoom(true, true);
+  $("slRooms").onclick = (e) => { const b = e.target.closest("button.slj"); if (b && !b.disabled) salonJoin(b.dataset.code); };
+}
+/* Oda sahibi: odayı salonda duyurur, katılmak isteyenlere otomatik davet (WebRTC teklifi) gönderir */
+const PUB = { on: false, sub: null, pend: {}, code: "", iv: 0, last: 0, tm: 0, hello: new Set() };
+function pubAnnounce(closed) {
+  if (!PUB.on && !closed) return;
+  const now = Date.now();
+  if (!closed && now - PUB.last < 4000) { clearTimeout(PUB.tm); PUB.tm = setTimeout(() => pubAnnounce(), 4200); return; }
+  PUB.last = now;
+  const live = !!(S && NET.started), n = live ? S.humans.length : (L ? L.players.length : 1);
+  relayPub(SALON, { k: "room", code: PUB.code, host: NET.name, n, max: PUBMAX, scn: L ? L.scn | 0 : 0, live, closed: closed ? 1 : 0 }).catch(() => {});
+}
+function pubHostStart(code, hub) {
+  PUB.on = true; PUB.code = code; PUB.pend = {}; PUB.hello = new Set(); hub.max = PUBMAX - 1;
+  PUB.sub = relaySub(ROOMT(code), "2m", async (o) => {
+    if (!NET.t || NET.role !== "host") return;
+    if (o.k === "join" && typeof o.cid === "string" && /^[a-z0-9]{3,8}$/.test(o.cid) && !PUB.pend[o.cid]) {
+      if (hub.peers.filter((p) => p.up).length >= PUBMAX - 1 || Object.keys(PUB.pend).length >= 30) return;
+      PUB.pend[o.cid] = true;
+      try { const inv = await hub.invite(); PUB.pend[o.cid] = inv; await relayPub(ROOMT(code), { k: "offer", to: o.cid, code: inv.code }); } catch (e) { delete PUB.pend[o.cid]; }
+    } else if (o.k === "answer" && typeof o.from === "string" && PUB.pend[o.from] && PUB.pend[o.from].accept && typeof o.code === "string") {
+      const inv = PUB.pend[o.from]; PUB.pend[o.from] = { done: 1 }; inv.accept(o.code).catch(() => {});
+    }
+  });
+  clearInterval(PUB.iv); PUB.iv = setInterval(() => pubAnnounce(), 8 * 60 * 1000);
+  pubAnnounce();
+}
+function pubStop() {
+  if (!PUB.on) return;
+  pubAnnounce(true); PUB.on = false; clearInterval(PUB.iv); clearTimeout(PUB.tm);
+  if (PUB.sub) { PUB.sub.close(); PUB.sub = null; }
+}
+/* Katılan: salon listesinden odaya girer */
+async function salonJoin(code) {
+  NET.name = slName(($("pname") && $("pname").value) || NET.name, "Oyuncu");
+  const tp = ROOMT(code), ids = []; let done = false, rj = false;
+  netMsg("Oda sahibine bağlanılıyor...");
+  const sub = relaySub(tp, "1m", async (o) => {
+    if (o.k !== "offer" || done || !ids.includes(o.to) || typeof o.code !== "string") return;
+    done = true;
+    try {
+      const r = await p2pAnswer(o.code);
+      await relayPub(tp, { k: "answer", from: o.to, code: r.code });
+      const ok = await Promise.race([r.open, new Promise((x) => setTimeout(() => x(false), 45000))]);
+      sub.close();
+      if (!ok) { netMsg("Bağlantı kurulamadı (ağ ya da güvenlik duvarı engelliyor olabilir). Tekrar dene.", true); return; }
+      salonStop(); joinWith(r.t, code);
+    } catch (e) { done = false; netMsg("Bağlantı kurulamadı. Tekrar dene.", true); }
+  });
+  for (let i = 0; i < 5 && !done && !rj; i++) {
+    const id = mkCid(); ids.push(id);
+    try { await relayPub(tp, { k: "join", cid: id }); } catch (e) { sub.close(); netMsg("Röle ulaşılamıyor.", true); return; }
+    await new Promise((r) => setTimeout(r, 7000));
+    if (!$("slStat") && !NET.t) { sub.close(); return; }
+  }
+  if (!done) { sub.close(); netMsg("Oda sahibi yanıt vermedi (oda kapanmış olabilir).", true); }
+}
+/* Oyun sürerken katılan: boşta bir ülke seçer */
+let LATE = null;
+const lateTaken = () => { const s = new Set(); if (LATE) for (let c = 0; c < C; c++) if (!LATE.cnt[c] || LATE.humans.includes(c)) s.add(c); return s; };
+function showLatePick() {
+  $("overlay").hidden = false;
+  if (!$("lateBox")) {
+    selectedCty = -1;
+    $("card").innerHTML = `<div class="cap">Oyun sürüyor · ${LATE.day}. gün</div><h3>Boşta bir ülke seç</h3>
+      <p class="note">Başka oyuncunun almadığı, hâlâ ayakta bir ülkeyi seçersen oyuna girersin. Ülken o ana kadar yapay zekâ tarafından yönetiliyordu.</p>
+      <div id="lateBox"><input id="ctySearch" type="search" placeholder="Ülke ara" autocomplete="off" style="margin-bottom:6px"><div id="ctyList">${ctyButtons("", lateTaken())}</div></div>
+      <div id="netStat" class="note"></div><button id="leaveBtn" type="button">Odadan ayrıl</button>`;
+    bindCtyList({ taken: lateTaken, fn: (c) => { netMsg("Katılma isteği gönderildi..."); NET.t.emit("late", { cid: NET.cid, name: NET.name, cty: c, av: myAv() }); } });
+    $("leaveBtn").onclick = () => { closeNet(false); showIntro("mode"); };
+  } else $("ctyList").innerHTML = ctyButtons($("ctySearch").value, lateTaken());
+}
+function lateJoin(d) {
+  if (!S || S.over || !NET.started || !L || !L.pub || !d || typeof d.cid !== "string") return;
+  if (S.players[d.cid] !== undefined) return;
+  const cty = d.cty | 0;
+  if (!(cty >= 0 && cty < C) || !alive(cty) || S.humans.includes(cty) || S.humans.length >= PUBMAX) { broadcastState({ cid: d.cid, msg: "Bu ülke alınamaz.", fail: 1 }, null); return; }
+  const nm = slName(d.name, "Oyuncu");
+  S.humans.push(cty); S.players[d.cid] = cty; S.names[cty] = nm; S.gold[cty] = Math.max(S.gold[cty], 400);
+  addNews(`${nm}, ${CN[cty]} ülkesinin başına geçti.`, [cty], "evt");
+  broadcastState(null, null); render(); pubAnnounce();
+}
+
 /* ---------- Online oda ---------- */
 function mockTransport(code) {
   const bc = new BroadcastChannel("ks-" + code), hs = {};
@@ -2544,7 +2729,7 @@ function p2pHub() {
     on: (t, f) => { (hs[t] ||= []).push(f); },
     leave: () => peers.forEach((p) => { try { p.pc.close(); } catch (e) { /* yok */ } }),
     async invite() {
-      if (peers.filter((p) => p.up).length >= 5) throw new Error("dolu");
+      if (peers.filter((p) => p.up).length >= (hub.max || 5)) throw new Error("dolu");
       const pc = new RTCPeerConnection(ICE), dc = pc.createDataChannel("ks");
       const peer = { pc, up: false, cid: null, send: () => {} };
       peer.send = framer(dc, (m) => { if (m && m.d && m.d.cid && !peer.cid) peer.cid = m.d.cid; fire(m.t, m.d); });
@@ -2577,7 +2762,7 @@ async function p2pAnswer(inviteTxt) {
 }
 function closeNet(quiet) {
   if (NET.t) { try { if (!quiet) NET.t.emit("bye", { cid: NET.cid }); NET.t.leave(); } catch (e) { /* yok */ } }
-  NET.t = null; NET.role = "solo"; L = null;
+  pubStop(); NET.t = null; NET.role = "solo"; L = null; LATE = null;
 }
 const mkCid = () => Math.random().toString(36).slice(2, 8);
 const netMsg = (t, err) => { const e = $("netStat"); if (e) e.innerHTML = err ? `<span class="err">${t}</span>` : t; };
@@ -2586,12 +2771,17 @@ const NO_CLAUDE = "Bu tarayıcı oda kurmayı desteklemiyor. Tek oyunculu mod ç
 function wireClient() {
   NET.t.on("state", (d) => {
     if (NET.role !== "client" || !d || !d.S) return;
+    if (!S && d.S.players && d.S.players[NET.cid] === undefined) {
+      if (!d.S.pub) { netMsg("Oyun başlamış, bu odaya katılamazsın.", true); return; }
+      LATE = d.S; showLatePick(); if (d.reply && d.reply.cid === NET.cid && d.reply.msg) netMsg(d.reply.msg, true); return;
+    }
     const first = !S;
     S = d.S;
     if (S.tmax) { TD = Date.now() + (S.tl || 0) * 1000; tDay = S.day; }
     if (first) {
       ME = S.players[NET.cid];
       if (ME === undefined) { netMsg("Oyun başlamış, bu odaya katılamazsın.", true); S = null; return; }
+      LATE = null;
       newsSeen = S.news.length; sel = -1; peek = -1; NET.started = true; $("overlay").hidden = true; resize(); goHome(); LOG = "Oyun başladı. Kendi eyaletine tıkla."; setTimeout(() => showTutorial(false), 300);
     }
     if (d.reply && d.reply.cid === NET.cid) LOG = d.reply.msg || LOG;
@@ -2602,20 +2792,23 @@ function wireClient() {
     if (d.res && !S.over && ST.paper) openPaper(true);
   });
 }
-async function hostRoom(forceP2P) {
+async function hostRoom(forceP2P, pub) {
   NET.name = ($("pname").value || "Oyuncu").trim().slice(0, 16) || "Oyuncu";
   const code = Array.from({ length: 4 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[rnd(32)]).join("");
   netMsg("Oda açılıyor...");
+  if (pub) await relayInit();
   const t = forceP2P ? p2pHub() : await openTransport(code);
   if (t === "noclaude") { netMsg(NO_CLAUDE, true); return; }
   if (!t) { netMsg(NO_ROOM, true); return; }
   closeNet(true);
   NET.t = t; NET.role = "host"; NET.cid = mkCid(); NET.code = code;
-  L = { code, diff: selectedDiff, scn: selectedScn, fog: false, limit: selectedLimit, timer: 0, started: false, players: [{ cid: NET.cid, name: NET.name, cty: -1, av: myAv() }] };
+  L = { code, diff: selectedDiff, scn: selectedScn, fog: false, limit: selectedLimit, timer: pub ? 2 : 0, pub: !!pub, max: pub ? PUBMAX : 6, started: false, players: [{ cid: NET.cid, name: NET.name, cty: -1, av: myAv() }] };
+  t.on("late", (d) => lateJoin(d));
   t.on("hello", (d) => {
+    if (L && L.started && L.pub && d && d.cid && S && S.players[d.cid] === undefined) { if (!PUB.hello.has(d.cid)) { PUB.hello.add(d.cid); broadcastState(null, null); } return; }
     if (!L || L.started || !d || !d.cid) return;
     if (!L.players.some((p) => p.cid === d.cid)) {
-      if (L.players.length >= 6) { t.emit("lobby", { ...L, full: d.cid }); return; }
+      if (L.players.length >= (L.max || 6)) { t.emit("lobby", { ...L, full: d.cid }); return; }
       L.players.push({ cid: d.cid, name: String(d.name || "Oyuncu").slice(0, 16), cty: -1, av: cleanAv(d.av) });
     }
     t.emit("lobby", L); lobbyParts();
@@ -2626,12 +2819,19 @@ async function hostRoom(forceP2P) {
     if (!p || !(d.cty >= 0 && d.cty < C) || L.players.some((x) => x.cid !== d.cid && x.cty === d.cty)) { t.emit("lobby", L); return; }
     p.cty = d.cty; t.emit("lobby", L); lobbyParts();
   });
-  t.on("bye", (d) => { if (L && !L.started && d) { L.players = L.players.filter((p) => p.cid !== d.cid || p.cid === NET.cid); t.emit("lobby", L); lobbyParts(); } });
+  t.on("bye", (d) => {
+    if (L && !L.started && d) { L.players = L.players.filter((p) => p.cid !== d.cid || p.cid === NET.cid); t.emit("lobby", L); lobbyParts(); pubAnnounce(); }
+    else if (L && L.pub && S && NET.started && d && d.cid) {
+      const pid = S.players[d.cid];
+      if (pid !== undefined && pid !== ME) { S.humans = S.humans.filter((h) => h !== pid); delete S.players[d.cid]; delete S.ready[pid]; addNews(`${S.names[pid] || CN[pid]} oyundan ayrıldı; ülkeyi yapay zekâ yönetiyor.`, [pid], "evt"); broadcastState(null, null); render(); pubAnnounce(); }
+    }
+  });
   t.on("cmd", (d) => { if (L && L.started && d) hostApply(d.cid, d.c); });
   t.on("ping", (d) => { if (d && d.cid) t.emit("pong", { cid: d.cid, t0: d.t0 }); });
   chatBind(t, "host"); CHAT = []; chatUnread = 0;
   showLobby();
   if (t.kind === "p2p") p2pPanel(t);
+  if (pub) pubHostStart(code, t);
 }
 function p2pPanel(hub) {
   const box = $("p2pBox"); if (!box) return;
@@ -2704,11 +2904,11 @@ function joinWith(t, code) {
     const first = !L; L = d;
     if (first) showLobby(); else lobbyParts();
   });
-  const hello = () => { if (!L && NET.t === t) t.emit("hello", { cid: NET.cid, name: NET.name, av: myAv() }); };
+  const hello = () => { if (!L && !S && NET.t === t) t.emit("hello", { cid: NET.cid, name: NET.name, av: myAv() }); };
   hello();
-  const iv = setInterval(() => { if (L || NET.t !== t) { clearInterval(iv); return; } hello(); }, 2000);
+  const iv = setInterval(() => { if (L || S || LATE || NET.t !== t) { clearInterval(iv); return; } hello(); }, 2000);
   if (t.kind === "p2p") t.on("p2pdown", () => { if (NET.t === t && !S?.over) { LOG = "Oda sahibiyle bağlantı koptu."; const e = $("netStat"); if (e) netMsg("Oda sahibiyle bağlantı koptu.", true); render(); } });
-  setTimeout(() => { if (!L && NET.t === t) netMsg("Oda bulunamadı. Kod doğru mu ve oda sahibi sayfayı açık tutuyor mu?", true); }, 12000);
+  setTimeout(() => { if (!L && !S && !LATE && NET.t === t) netMsg("Oda bulunamadı. Kod doğru mu ve oda sahibi sayfayı açık tutuyor mu?", true); }, 12000);
 }
 function lobbyTaken() { return new Set((L ? L.players : []).filter((p) => p.cid !== NET.cid && p.cty >= 0).map((p) => p.cty)); }
 function lobbyParts() {
@@ -2717,6 +2917,7 @@ function lobbyParts() {
   const taken = lobbyTaken();
   $("ctyList").querySelectorAll("button.cty").forEach((b) => { b.disabled = taken.has(+b.dataset.f); });
   if (NET.role === "host" && $("startBtn")) $("startBtn").disabled = !L.players.every((p) => p.cty >= 0);
+  if (NET.role === "host") pubAnnounce();
 }
 function showLobby() {
   $("overlay").hidden = false;
@@ -2726,9 +2927,9 @@ function showLobby() {
   $("card").innerHTML = `
     <div class="cap">Online oda</div>
     <div class="code" aria-label="Oda kodu">${esc(L.code)}</div>
-    <p class="note">${host ? "Bu kodu arkadaşlarına ver. Sayfayı açık tut: oyunu senin ekranın yönetir." : "Ülkeni seç. Oda sahibi başlatınca oyun açılır."}${NET.t && NET.t.kind === "sekme" ? "<br><b>Bu oda sadece bu tarayıcıdaki sekmeler arasında çalışır.</b> Başka bilgisayarlarla oynamak için oyunu sunucu.js ile aç ve arkadaşların senin adresini (" + esc(location.host || "bilgisayar adresi") + ") açsın." : ""}${NET.t && NET.t.kind === "sunucu" ? "<br>Arkadaşların şu adresi açıp <b>Çevrim içi → Odaya katıl</b> demeli: <b>" + esc(location.host) + "</b>" : ""}</p>
+    <p class="note">${host ? (L.pub ? "Bu oda <b>herkese açık salonda</b> listelendi; başkaları listeden katılır. Sayfayı açık tut: oyunu senin ekranın yönetir. Oyun başladıktan sonra da yeni oyuncular boş bir ülke seçip girebilir." : "Bu kodu arkadaşlarına ver. Sayfayı açık tut: oyunu senin ekranın yönetir.") : "Ülkeni seç. Oda sahibi başlatınca oyun açılır."}${NET.t && NET.t.kind === "sekme" ? "<br><b>Bu oda sadece bu tarayıcıdaki sekmeler arasında çalışır.</b> Başka bilgisayarlarla oynamak için oyunu sunucu.js ile aç ve arkadaşların senin adresini (" + esc(location.host || "bilgisayar adresi") + ") açsın." : ""}${NET.t && NET.t.kind === "sunucu" ? "<br>Arkadaşların şu adresi açıp <b>Çevrim içi → Odaya katıl</b> demeli: <b>" + esc(location.host) + "</b>" : ""}</p>
     <div class="two">
-      <div><div class="cap">Oyuncular (en fazla 6)</div><div id="plist"></div>
+      <div><div class="cap">Oyuncular (en fazla ${L.max || 6})</div><div id="plist"></div>
         ${host ? `<div class="cap" style="margin-top:12px">Zorluk</div><div class="seg" id="seg">${DIFFS.map((d, k) => `<button type="button" data-d="${k}" aria-pressed="${k === L.diff}">${d}</button>`).join("")}</div>
         <div class="cap" style="margin-top:12px">Tur sınırı</div><div class="seg" id="limSeg">${LIMITS.map((d, k) => `<button type="button" data-d="${k}" aria-pressed="${k === L.limit}">${d ? d : "Yok"}</button>`).join("")}</div>
         <div class="cap" style="margin-top:12px">Senaryo</div><div class="seg" id="scnSeg">${SCN.map((d, k) => `<button type="button" data-d="${k}" aria-pressed="${k === (L.scn || 0)}">${d.n}</button>`).join("")}</div><div class="note" id="scnNote" style="margin-top:6px">${SCN[L.scn || 0].d}</div>
@@ -2753,11 +2954,11 @@ function showLobby() {
       if (!L.players.every((p) => p.cty >= 0)) return;
       L.started = true;
       newGame(L.diff, L.players.map((p) => p.cty), L.fog, L.limit, L.scn || 0);
-      S.tmax = TIMERS[L.timer || 0]; tDay = -1;
+      S.tmax = TIMERS[L.timer || 0]; tDay = -1; S.pub = !!L.pub;
       L.players.forEach((p) => { S.players[p.cid] = p.cty; S.names[p.cty] = p.name; });
       ME = S.players[NET.cid]; NET.started = true;
       $("overlay").hidden = true; resize(); goHome(); LOG = "Oyun başladı. Kendi eyaletine tıkla.";
-      broadcastState(null, null); render(); showTutorial(false);
+      broadcastState(null, null); render(); showTutorial(false); pubAnnounce();
     };
   }
   $("leaveBtn").onclick = () => { closeNet(false); showIntro("online"); };
@@ -3190,6 +3391,15 @@ const EN_X = {
   "Her eyalet kendi nüfusuna göre asker toplar: havuz eyaletin nüfusunun (milyon) 1000 katıdır (en az 300) ve her tur %12 yenilenir; her eyalette en çok 300.000 asker olur. 10 asker 1 altındır. Silahlar (tank, savaş uçağı, savaş gemisi, füze, nükleer bomba) eyalet panelindeki Silah deposundan alınır. Eyalet kaybedersen nüfusun ve gelirin düşer, fethettiğin eyaletlerin nüfusu ve geliri sana geçer.": "Each province recruits by its own population: the pool is 1000 × the province's population (millions, at least 300) and regrows 12% per turn; a province holds at most 300,000 troops. 10 troops cost 1 gold. Weapons (tank, jet, warship, missile, nuclear bomb, defenses) are bought from the Weapons depot in the province panel and need Technology levels. Losing provinces lowers your population and income; conquered provinces add theirs to you.",
   "(gelirin düşer).": "(your income drops).", "Eyaleti seçip": "Select a province and",
   "Hedef eyalet ·": "Target province ·", "Sen ona ambargo uyguluyorsun.": "You are imposing an embargo on it.",
+  "Herkese açık salon": "Public lobby", "Genel sohbet, açık odalar; boşta bir ülkeyi seçip herkesle oyna (en fazla 12 oyuncu).": "Global chat and open rooms; pick a free country and play with everyone (up to 12 players).",
+  "sohbet ve oda listesi, salonu açan herkesin görebildiği ortak bir kanaldan geçer (adın ve yazdıkların dahil, kimse sınırlamaz). Oyun içi veriler ise oyuncular arasında doğrudan bağlantıyla taşınır. Her giren, kimsenin almadığı bir ülkeyi seçip odaya girer; oyun sürerken de katılabilirsin.": "chat and the room list go through a shared channel that anyone opening the lobby can read (your name and messages included, nobody moderates it). In-game data travels directly between players. Everyone who enters picks a country nobody has taken; you can also join while a game is running.",
+  "Herkese açık:": "Public:", "Salona bağlanılıyor...": "Connecting to the lobby...", "Salona bağlısın.": "You are connected to the lobby.", "Salona bağlanılamadı, yeniden deneniyor... (internet ya da röle engelli olabilir)": "Could not connect to the lobby, retrying... (internet or relay may be blocked)",
+  "Açık odalar": "Open rooms", "Herkese açık oda kur": "Create public room", "Genel sohbet": "Global chat", "Gönder": "Send", "Henüz mesaj yok. İlk mesajı sen yaz.": "No messages yet. Write the first one.", "Şu an açık oda yok. İlk odayı sen kur.": "No open rooms right now. Create the first one.",
+  "Katıl ve ülke seç": "Join and pick a country", "Odayı kurunca ülkeni seç; başkaları listeden katılır, her biri boştaki bir ülkeyi seçer (en fazla 12 oyuncu). Tur süresi 60 sn olarak başlar.": "After creating the room pick your country; others join from the list, each picking a free country (up to 12 players). The turn timer starts at 60 s.",
+  "Oyun sürüyor ·": "Game in progress ·", "Boşta bir ülke seç": "Pick a free country", "Başka oyuncunun almadığı, hâlâ ayakta bir ülkeyi seçersen oyuna girersin. Ülken o ana kadar yapay zekâ tarafından yönetiliyordu.": "Pick a country that no other player has and that is still standing to join the game. Until now an AI was running it.",
+  "Katılma isteği gönderildi...": "Join request sent...", "Oda sahibine bağlanılıyor...": "Connecting to the room host...", "Bu ülke alınamaz.": "This country cannot be taken.", "Biraz yavaş yaz.": "Type a little slower.",
+  "Bağlantı kurulamadı (ağ ya da güvenlik duvarı engelliyor olabilir). Tekrar dene.": "Connection failed (a network or firewall may be blocking it). Try again.", "Bağlantı kurulamadı. Tekrar dene.": "Connection failed. Try again.", "Röle ulaşılamıyor.": "Relay unreachable.", "Oda sahibi yanıt vermedi (oda kapanmış olabilir).": "The host did not respond (the room may be closed).",
+  "Mesaj gönderilemedi (röle ulaşılamıyor ya da hız sınırı).": "Message not sent (relay unreachable or rate limit).", "Mesaj yaz, Enter ile gönder": "Type a message, Enter to send",
   "Başla ›": "Start ›", "Sürükle ›": "Drag ›", "Seçili": "Selected", "Seçili ülke": "Selected country"
 };
 const EN_P = [
@@ -3237,6 +3447,10 @@ const EN_P = [
   [/^Seni ilgilendirenler \((\d+)\)$/u, "Concerning you ($1)"], [/^Savaş cephesi \((\d+)\)$/u, "War front ($1)"], [/^Olaylar ve ekonomi \((\d+)\)$/u, "Events and economy ($1)"], [/^Diplomasi ve barış \((\d+)\)$/u, "Diplomacy and peace ($1)"],
   [/^(.+) · Gelişim$/u, "$1 · Development"], [/^İstatistik · (\d+)\. gün$/u, "Statistics · day $1"], [/^Son haberler · (\d+)\. gün$/u, "Latest news · day $1"], [/^Nasıl oynanır · (\d+) \/ (\d+)$/u, "How to play · $1 / $2"],
   [/^(\d+) barış önerisi var$/u, "$1 peace offers"], [/^Zafer · (\d+)\. gün · (.+)$/u, "Victory · day $1 · $2"], [/^Yenilgi · (\d+)\. gün · (.+)$/u, "Defeat · day $1 · $2"],
+  [/^· (\d+)\/(\d+) oyuncu · (.+) · (bekliyor|oyun sürüyor)$/u, (m, n, mx, sc, st) => `· ${n}/${mx} players · ${EN_X[sc] || sc} · ${st === "bekliyor" ? "waiting" : "game running"}`],
+  [/^(.+) · (\d+)\/(\d+) oyuncu · (.+) · (bekliyor|oyun sürüyor)$/u, (m, h, n, mx, sc, st) => `${h} · ${n}/${mx} players · ${EN_X[sc] || sc} · ${st === "bekliyor" ? "waiting" : "game running"}`],
+  [/^Oyun sürüyor · (\d+)\. gün$/u, "Game in progress · day $1"],
+  [/^(.+), (.+) ülkesinin başına geçti\.$/u, "$1 took charge of $2."], [/^(.+) oyundan ayrıldı; ülkeyi yapay zekâ yönetiyor\.$/u, "$1 left the game; an AI now runs the country."], [/^Oyuncular \(en fazla (\d+)\)$/u, "Players (up to $1)"],
   [/^Tur sınırı (\d+)\.$/u, "Turn limit $1."], [/^Gün (\d+)\.$/u, "Day $1."], [/^(\d+) tur geçti\.$/u, "$1 turns passed."],
   [/^(.+) sana ambargo uyguluyor$/u, "$1 is imposing an embargo on you"], [/^Ticaret anlaşması var \(ikiniz de kazanıyorsunuz\)\.$/u, "A trade agreement exists (you both gain)."]
 ];

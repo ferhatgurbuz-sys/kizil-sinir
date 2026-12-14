@@ -81,5 +81,15 @@ Senaryolar: Tek oyunculu ve oda ekranında "Senaryo": Serbest dünya, Soğuk Sav
 Ses: Ayarlar'da müzik ve efekt sesi ayrı kaydırıcılarla ayarlanır.
 Dil: Başla ekranındaki "English" tuşu ya da Ayarlar -> Dil. Menüler, paneller ve mesajların çoğu çevrilir; harita
   üzerindeki ülke/eyalet/şehir adları, bazı uzun metinler ve bazı seyrek mesajlar Türkçe kalır (kısmi çeviri).
-Yapay zekâ hız sınırı: her ülke bir turda en çok 1 eyalet fethedebilir.
+Yapay zekâ hız sınırı: her ülke bir turda en çok 2 eyalet fethedebilir (oyuncu sınırsız).
 Denge: bot-vs-bot ve boşta-oyuncu simülasyonlarıyla ölçüldü (insan oynatılmadı); ayrıntı sohbet raporunda.
+
+Herkese açık salon (Başla -> Herkese açık salon):
+  Genel sohbet, açık oda listesi ve "Herkese açık oda kur". Her giren başkasının almadığı bir ülkeyi seçip girer; oyun
+  başladıktan sonra da listeden "Katıl ve ülke seç" ile yeni oyuncu girebilir (en fazla 12 oyuncu, tur süresi 60 sn başlar).
+  Oyundan çıkanın ülkesini yapay zekâ yönetir. MQTT kullanılmaz: sohbet/oda listesi HTTP yayın-abone rölesinden geçer,
+  oyun verisi oyuncular arasında WebRTC ile doğrudan taşınır (oda sahibinin sayfası açık kalmalı).
+  Röle: varsayılan https://ntfy.sh (genel, üçüncü taraf; mesajları herkes okuyabilir, hız sınırı vardır).
+  Kendi rölen: sunucu.js bu bilgisayarda çalışıyorsa oyun otomatik onu kullanır (aynı ağdakiler için). Başka röle için
+  adrese ?relay=https://sunucun ekle ya da tarayıcı konsolunda localStorage.setItem("kizilsinir.relay","https://sunucun").
+  Uyarı: salon yalnızca yerel röleyle sınandı; ntfy.sh ve gerçek internet üzerinden sınanmadı.
